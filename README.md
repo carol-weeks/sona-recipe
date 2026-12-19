@@ -1,7 +1,8 @@
 # Sona Recipe
 
 A cookbook app for blind and sighted cooks: 901 recipes from old cookbooks,
-classic cookbooks and modern government kitchens, plus your own family recipes,
+classic cookbooks and modern government kitchens, 41 home remedies, 71 more
+drinks, plus your own family recipes,
 with step-by-step cooking, a kitchen timer, favorites and nutrition facts.
 
 ## Sections
@@ -16,6 +17,17 @@ with step-by-step cooking, a kitchen timer, favorites and nutrition facts.
   servings and published nutrition facts.
 - **Family recipes**: recipes handed down in your family.
 - **My recipes**: your own recipes.
+- **Home remedies** (41): traditional remedies for stomach bugs, nausea and upset
+  stomach, headaches, colds, coughs and sore throats, sleep and stress, skin, and
+  other herbal remedies. Every remedy has safety notes and says when to get
+  medical help. Herb safety notes follow the U.S. National Center for
+  Complementary and Integrative Health (NCCIH); the oral rehydration drink is the
+  World Health Organization home recipe. Home remedies are for mild problems and
+  are not a substitute for a doctor.
+- **Drinks and beverages** (89): smoothies and shakes, teas, coffee and cocoa,
+  lemonades and juices, punches and mocktails, mixed drinks with alcohol (clearly
+  marked for adults 21 and over), and infused waters and spritzers, plus the
+  drinks from the old, classic and new recipes.
 
 In every section, recipes are sorted by kind of meal: chicken and turkey, fish
 and seafood, beef, pork, lamb and other meats, vegetables and vegetarian, soups
@@ -72,6 +84,7 @@ recipes you have looked at and cooked, by difficulty.
   Narrator on Windows, TalkBack on Android and VoiceOver on iPhone.
 - Every action has a key and a button.
 - Keys on the home page: 1 old, 2 classic, 3 new, 4 family, 5 my recipes,
+  6 home remedies, 7 drinks,
   A add a recipe, S search, T timer, W old cooking words, P progress.
 - V opens My favorite recipes from any page.
 - On a recipe: C cook step by step, F favorite, R read it all, I ingredients,
@@ -103,7 +116,9 @@ recipes you have looked at and cooked, by difficulty.
 
 ## Where the recipes come from
 
-All built-in recipes are in the public domain:
+The built-in recipes from cookbooks and government kitchens are in the public
+domain. The home remedies and the added drinks were written for Sona Recipe.
+Sources:
 
 - The Virginia Housewife by Mary Randolph, 1824, Project Gutenberg ebook 12519.
 - The Boston Cooking-School Cook Book by Fannie Merritt Farmer, 1910 edition,

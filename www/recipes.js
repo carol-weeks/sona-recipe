@@ -3,16 +3,42 @@
 // words the app speaks. Shared by the Linux, phone, Windows and web app.
 // Copyright (C) 2026 Carol and Josh (jhdrummer3).
 "use strict";
-var VERSION = "1.1.0";
+var VERSION = "1.2.0";
 
 var CATS = {
   old: { name: "Old recipes", key: "1", about: "Recipes from 1824, as Mary Randolph wrote them in The Virginia Housewife. They use old words and measures." },
   classic: { name: "Classic recipes", key: "2", about: "Classic recipes from Fannie Farmer's Boston Cooking-School Cook Book, 1910, with measured ingredients." },
   new: { name: "New recipes", key: "3", about: "Modern, heart-healthy recipes from the National Heart, Lung, and Blood Institute, with times and servings." },
   family: { name: "Family recipes", key: "4", about: "Recipes handed down in your family. Add them with Add a recipe." },
-  mine: { name: "My recipes", key: "5", about: "Your own recipes. Add them with Add a recipe." }
+  mine: { name: "My recipes", key: "5", about: "Your own recipes. Add them with Add a recipe." },
+  remedies: { name: "Home remedies", key: "6", about: "Traditional home remedies for mild stomach bugs, nausea, headaches, colds, sleep and more. They are not a substitute for a doctor. Each remedy has safety notes and says when to get medical help. Ask your health care provider before using herbs if you take medicine, are pregnant or breastfeeding, or for children, and never give honey to babies under one year old." },
+  drinks: { name: "Drinks and beverages", key: "7", about: "Smoothies and shakes, teas, coffee and cocoa, lemonades and juices, punches and mocktails, mixed drinks with alcohol for adults 21 and over, and infused waters, plus the drinks from the old, classic and new recipes." }
 };
-var CAT_IDS = ["old", "classic", "new", "family", "mine"];
+var CAT_IDS = ["old", "classic", "new", "family", "mine", "remedies", "drinks"];
+// Home remedies and drinks have their own kinds instead of kinds of meals.
+var CAT_KINDS = {
+  remedies: { stomach: "Stomach bugs", nausea: "Nausea and upset stomach", headache: "Headaches", cold: "Colds, coughs and sore throats", sleep: "Sleep and stress", skin: "Skin, burns and itching", other: "Other herbal remedies" },
+  drinks: { smoothies: "Smoothies and shakes", teas: "Teas", coffee: "Coffee and cocoa", lemonade: "Lemonades and juices", mocktails: "Punches and mocktails", mixed: "Mixed drinks with alcohol (21 and over)", waters: "Infused waters and spritzers", other: "Other drinks" }
+};
+if (typeof EXTRA !== "undefined") for (const r of EXTRA) RECIPES.push(r);
+function drinkKind(r) {
+  if (r.kind && CAT_KINDS.drinks[r.kind]) return r.kind;
+  const t = r.title.toLowerCase(), all = t + " " + r.ingredients.join(" ").toLowerCase();
+  if (/\b(rum|vodka|gin|tequila|whiskey|whisky|bourbon|brandy|wine|beer|liqueur|sherry|claret|champagne)\b/.test(all)) return "mixed";
+  if (/smoothie|shake|lassi|frapp/.test(t)) return "smoothies";
+  if (/\btea\b|chai/.test(t)) return "teas";
+  if (/coffee|cocoa|chocolate|mocha|latte/.test(t)) return "coffee";
+  if (/lemonade|limeade|juice|cider|agua/.test(t)) return "lemonade";
+  if (/punch|cooler|mocktail|shrub|fizz/.test(t)) return "mocktails";
+  if (/water|spritzer|infused/.test(t)) return "waters";
+  return "other";
+}
+function kindOf(r, cat) {
+  if (cat === "remedies") return CAT_KINDS.remedies[r.kind] ? r.kind : "other";
+  if (cat === "drinks") return drinkKind(r);
+  return typeOf(r);
+}
+function kindsFor(cat) { return CAT_KINDS[cat] || TYPES; }
 var USER_CATS = ["family", "mine"];
 
 // ---- Kinds of meals -----------------------------------------------------------------------
@@ -20,13 +46,15 @@ var TYPES = {
   chicken: "Chicken and turkey", fish: "Fish and seafood", beef: "Beef", pork: "Pork", lamb: "Lamb and other meats",
   vegetables: "Vegetables and vegetarian", soups: "Soups and stews", salads: "Salads", grains: "Pasta, rice and beans",
   breakfast: "Eggs and breakfast", breads: "Breads, biscuits and muffins", desserts: "Desserts and sweets",
-  drinks: "Drinks", sauces: "Sauces, dressings and dips", snacks: "Snacks"
+  drinks: "Drinks", sauces: "Sauces, dressings and dips", snacks: "Snacks", remedies: "Home remedies"
 };
-var TYPE_IDS = ["chicken", "fish", "beef", "pork", "lamb", "vegetables", "soups", "salads", "grains", "breakfast", "breads", "desserts", "drinks", "sauces", "snacks"];
+var TYPE_IDS = ["chicken", "fish", "beef", "pork", "lamb", "vegetables", "soups", "salads", "grains", "breakfast", "breads", "desserts", "drinks", "sauces", "snacks", "remedies"];
 var HINTS = { Poultry: "chicken", Seafood: "fish", Beef: "beef", Pork: "pork", Lamb_Goat: "lamb", Soups: "soups", Beverages: "drinks", Snacks: "snacks", Desserts: "desserts", Breakfast: "breakfast", DressingsSauces: "sauces", Breads: "breads", Salads: "salads", Vegetables: "vegetables" };
 function has(re, text) { return re.test(text); }
 // Guess the kind of meal from the title first, then the ingredients.
 function guessType(r) {
+  if (r.cat === "remedies") return "remedies";
+  if (r.cat === "drinks") return "drinks";
   if (r.hintFirst && HINTS[r.hint]) {
     const h = HINTS[r.hint], tt = r.title.toLowerCase();
     // The chapter decides, except for a few clear titles.
@@ -96,12 +124,16 @@ function familyList(s) { return (s && s.family) || []; }
 function allRecipes(s) { return RECIPES.concat(familyList(s)); }
 function findRecipe(s, id) { return allRecipes(s).find(r => r.id === id) || null; }
 function recipesIn(s, cat, level, type) {
-  const list = USER_CATS.indexOf(cat) >= 0 ? familyList(s).filter(r => r.cat === cat) : RECIPES.filter(r => r.cat === cat);
-  return list.filter(r => (!level || r.level === level) && (!type || typeOf(r) === type)).slice().sort((a, b) => a.title.localeCompare(b.title));
+  let list;
+  if (USER_CATS.indexOf(cat) >= 0) list = familyList(s).filter(r => r.cat === cat);
+  else if (cat === "drinks") list = RECIPES.filter(r => r.cat === "drinks" || (["old", "classic", "new"].indexOf(r.cat) >= 0 && typeOf(r) === "drinks")).concat(familyList(s).filter(r => typeOf(r) === "drinks"));
+  else if (cat === "remedies") list = RECIPES.filter(r => r.cat === "remedies").concat(familyList(s).filter(r => typeOf(r) === "remedies"));
+  else list = RECIPES.filter(r => r.cat === cat);
+  return list.filter(r => (!level || r.level === level) && (!type || kindOf(r, cat) === type)).slice().sort((a, b) => a.title.localeCompare(b.title));
 }
 function countIn(s, cat, level, type) { return recipesIn(s, cat, level, type).length; }
 // The kinds of meals in a section, with how many recipes each has.
-function typesIn(s, cat) { return TYPE_IDS.map(t => ({ id: t, name: TYPES[t], count: countIn(s, cat, null, t) })).filter(x => x.count > 0); }
+function typesIn(s, cat) { const k = kindsFor(cat); return Object.keys(k).map(t => ({ id: t, name: k[t], count: countIn(s, cat, null, t) })).filter(x => x.count > 0); }
 function words(text) { return String(text).toLowerCase().replace(/[^a-z0-9 ]+/g, " ").split(/\s+/).filter(Boolean); }
 // Every word typed must appear in the title, ingredients or steps. Title matches come first.
 function search(s, text, cat) {
@@ -117,14 +149,20 @@ function search(s, text, cat) {
 }
 
 // ---- Words for one recipe -----------------------------------------------------------------
-function sourceOf(r) { return USER_CATS.indexOf(r.cat) >= 0 ? (r.from ? "From " + r.from + "." : r.cat === "family" ? "A family recipe." : "Your own recipe.") : SOURCES[r.src].name + "."; }
+function sourceOf(r) {
+  if (USER_CATS.indexOf(r.cat) >= 0) return r.from ? "From " + r.from + "." : r.cat === "family" ? "A family recipe." : "Your own recipe.";
+  if (r.srcx !== undefined) return SOURCES_EXTRA[r.srcx].name + ".";
+  return SOURCES[r.src].name + ".";
+}
+function catWord(r) { return r.cat === "remedies" ? "home remedy" : r.cat === "drinks" ? "drink" : CATS[r.cat].name.replace(" recipes", "").toLowerCase() + " recipe"; }
+function safetyLines(r) { const out = []; if (r.safety) out.push("Safety: " + r.safety); if (r.doctor) out.push("Get medical help: " + r.doctor); return out; }
 function timeText(r) {
   const parts = [];
   if (r.prep) parts.push("Prep " + r.prep); if (r.cook) parts.push("Cook " + r.cook); if (r.time) parts.push("Time " + r.time);
   return parts.join(", ");
 }
 function facts(r) {
-  const f = [LEVELS[r.level] + ", " + CATS[r.cat].name.replace(" recipes", "").toLowerCase() + " recipe"];
+  const f = [LEVELS[r.level] + " " + catWord(r) + (r.cat === "remedies" ? " for " + CAT_KINDS.remedies[kindOf(r, "remedies")].toLowerCase() : "") + (r.alcohol ? ", contains alcohol, 21 and over" : "")];
   if (r.serves) f.push("Makes " + r.serves);
   const t = timeText(r); if (t) f.push(t);
   f.push(r.ingredients.length ? r.ingredients.length + " ingredients" : "Ingredients are in the old directions");
@@ -136,10 +174,10 @@ function ingredientsText(r) {
   return "Ingredients: " + r.ingredients.join(". ") + ".";
 }
 function stepsText(r) { return r.steps.map((s, i) => "Step " + (i + 1) + ". " + s).join(" "); }
-function recipeSpeech(r) { return r.title + ". " + facts(r) + " " + (r.about ? r.about + " " : "") + ingredientsText(r) + " " + stepsText(r); }
+function recipeSpeech(r) { return r.title + ". " + facts(r) + " " + (r.about ? r.about + " " : "") + ingredientsText(r) + " " + stepsText(r) + (r.safety || r.doctor ? " " + safetyLines(r).join(" ") : ""); }
 function recipeCopy(r) {
   return r.title + "\n" + facts(r) + "\n\n" + (r.ingredients.length ? "Ingredients:\n" + r.ingredients.map(x => "- " + x).join("\n") + "\n\n" : "") +
-    "Steps:\n" + r.steps.map((s, i) => (i + 1) + ". " + s).join("\n") + (r.notes ? "\n\nNotes: " + r.notes : "") + "\n\nSource: " + sourceOf(r) + "\n(from Sona Recipe)";
+    "Steps:\n" + r.steps.map((s, i) => (i + 1) + ". " + s).join("\n") + (r.notes ? "\n\nNotes: " + r.notes : "") + (r.safety || r.doctor ? "\n\n" + safetyLines(r).join("\n") : "") + "\n\nSource: " + sourceOf(r) + "\n(from Sona Recipe)";
 }
 function stepSpeech(r, i) { return "Step " + (i + 1) + " of " + r.steps.length + ". " + r.steps[i] + (i === r.steps.length - 1 ? " That was the last step." : ""); }
 // Find a cooking time in a step, like "bake twenty minutes" or "for 15 minutes", for the timer.
@@ -158,6 +196,30 @@ function stepMinutes(text) {
 // ingredients, using standard food values (per 100 grams: calories, fat, saturated fat,
 // carbohydrate, fiber, protein, sodium in milligrams), with grams in one cup and in one item.
 var FOOD = [
+  [/\b(rum|vodka|gin|tequila|whiskey|whisky|bourbon|brandy|rye)\b/, [231, 0, 0, 0, 0, 0, 1], 236, 0],
+  [/liqueur|triple sec/, [320, 0, 0, 35, 0, 0, 7], 236, 0],
+  [/sparkling wine|champagne|\bwine\b/, [83, 0, 0, 2.7, 0, 0.1, 5], 236, 0],
+  [/club soda|sparkling water|seltzer|\bbitters\b|worcestershire|hot sauce|tea bags?|\btea\b|coffee|espresso|matcha|rooibos|hibiscus|mint|basil|celery salt|cardamom|cloves/, [0, 0, 0, 0, 0, 0, 0], 240, 0],
+  [/tonic water|ginger ale|ginger beer|lemon-lime soda|\bcola\b|\bsoda\b(?! water)/, [37, 0, 0, 9.6, 0, 0, 8], 244, 0],
+  [/grenadine/, [268, 0, 0, 67, 0, 0, 27], 320, 0],
+  [/cream of coconut/, [357, 16, 14, 53, 0, 1.2, 26], 300, 0],
+  [/coconut milk/, [230, 24, 21, 6, 2, 2.3, 15], 240, 0],
+  [/pineapple juice/, [53, 0.1, 0, 13, 0.2, 0.4, 2], 250, 0],
+  [/cranberry juice/, [46, 0.1, 0, 12, 0.1, 0.4, 2], 253, 0],
+  [/apple juice|apple cider|\bcider\b/, [46, 0.1, 0, 11, 0.2, 0.1, 4], 248, 0],
+  [/tomato juice/, [17, 0.3, 0, 3.5, 0.4, 0.9, 250], 243, 0],
+  [/prune juice/, [71, 0, 0, 17, 1, 0.6, 4], 256, 0],
+  [/greek yogurt/, [97, 5, 3, 3.6, 0, 9, 35], 245, 0],
+  [/yogurt/, [61, 3.3, 2.1, 4.7, 0, 3.5, 46], 245, 0],
+  [/ice cream|sherbet/, [207, 11, 6.8, 24, 0.7, 3.5, 80], 132, 0],
+  [/peanut butter/, [588, 50, 10, 20, 6, 25, 17], 258, 0],
+  [/chocolate syrup/, [279, 1, 0.6, 65, 2.6, 2, 72], 300, 0],
+  [/mango|pineapple|peach/, [60, 0.3, 0, 15, 1.6, 0.8, 1], 165, 150],
+  [/watermelon/, [30, 0.2, 0, 7.6, 0.4, 0.6, 1], 152, 0],
+  [/cucumber/, [15, 0.1, 0, 3.6, 0.5, 0.7, 2], 120, 300],
+  [/\blemons?\b/, [29, 0.3, 0, 9.3, 2.8, 1.1, 2], 0, 58],
+  [/\blimes?\b/, [30, 0.2, 0, 10.5, 2.8, 0.7, 2], 0, 67],
+  [/\boranges?\b/, [47, 0.1, 0, 12, 2.4, 0.9, 0], 0, 131],
   [/\b(whole wheat|graham|entire wheat) flour|\bgraham\b/, [340, 2.5, 0.4, 72, 10.7, 13, 2], 120, 0],
   [/\bflour\b/, [364, 1, 0.2, 76, 2.7, 10, 2], 125, 0],
   [/corn ?meal|corn flour/, [370, 3.9, 0.5, 79, 7, 8, 35], 138, 0],
@@ -332,11 +394,11 @@ function progressLines(s) {
 }
 
 var HELP_TEXT = "Sona Recipe, version " + VERSION + ". Copyright (C) 2026 Carol and Josh (jhdrummer3). Free software under the GNU Affero General Public License, version 3 or later. The built-in recipes are in the public domain.\n\n" +
-  "Sections: Old recipes from 1824, classic recipes from 1910, new healthy recipes, your family recipes, and my recipes for your own. In each section, choose a kind of meal, like chicken, fish, beef, pork or vegetables, then all recipes or only easy, medium or hard ones.\n\n" +
+  "Sections: Old recipes from 1824, classic recipes from 1910, new healthy recipes, your family recipes, my recipes for your own, home remedies, and drinks and beverages. Home remedies are sorted by problem, like stomach bugs, nausea, headaches and colds, and each one has safety notes and says when to get medical help; they are not a substitute for a doctor. Drinks are sorted into smoothies, teas, coffee and cocoa, lemonades, mocktails, mixed drinks with alcohol for adults 21 and over, and infused waters. In each section, choose a kind of meal, like chicken, fish, beef, pork or vegetables, then all recipes or only easy, medium or hard ones.\n\n" +
   "On a recipe you can hear the whole recipe, hear the ingredients, hear the nutrition facts, cook it step by step, save it as a favorite, mark it as cooked, or copy it to share. Family recipes can also be changed or deleted.\n\n" +
   "Cook step by step reads one step at a time. Press Right arrow, N or Enter for the next step, Left arrow or P for the step before, and R or Space to hear the step again. When a step names a time, like bake twenty minutes, the timer button offers that time.\n\n" +
   "Add a recipe: type the name, who it is from, how hard it is, how many it makes, the time, the ingredients one on each line, and the steps one on each line. It is saved in Family recipes for your profile.\n\n" +
   "My favorite recipes keeps every recipe you add to favorites, grouped by kind of meal, so you never have to look for them again. It is the first button on the home page, and the V key opens it from any page.\n\n" +
-  "Keys on the home page: 1 old, 2 classic, 3 new, 4 family, 5 my recipes, A add a recipe, S search, V my favorite recipes (from any page), T timer, W old cooking words. On a recipe: R hear it all, I ingredients, C cook step by step, F favorite, D mark as cooked, Y copy. Escape goes back. Anywhere: F1 help, F2 voice on or off, F3 sound effects on or off.\n\n" +
+  "Keys on the home page: 1 old, 2 classic, 3 new, 4 family, 5 my recipes, 6 home remedies, 7 drinks, A add a recipe, S search, V my favorite recipes (from any page), T timer, W old cooking words. On a recipe: R hear it all, I ingredients, C cook step by step, F favorite, D mark as cooked, Y copy. Escape goes back. Anywhere: F1 help, F2 voice on or off, F3 sound effects on or off.\n\n" +
   "The app speaks with its own voice. If you use a screen reader, you can turn the app voice off in Settings, or turn off reading buttons as you move. Settings also has voice speed, large text and high contrast.\n\n" +
   "Sources: The Virginia Housewife by Mary Randolph, 1824; The Boston Cooking-School Cook Book by Fannie Merritt Farmer, 1910 edition; and heart-healthy recipes from the National Heart, Lung, and Blood Institute. Old recipes keep their old wording; check the old cooking words list, and use modern food safety, such as cooking meat and eggs all the way through.";

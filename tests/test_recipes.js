@@ -4,8 +4,8 @@
 "use strict";
 const fs = require("fs"), path = require("path"), vm = require("vm");
 const ctx = {}; vm.createContext(ctx);
-for (const f of ["recipe_data.js", "recipes.js", "sounds.js"]) vm.runInContext(fs.readFileSync(path.join(__dirname, "..", "www", f), "utf8"), ctx, { filename: f });
-const W = vm.runInContext("({ SOURCES, RECIPES, CATS, CAT_IDS, USER_CATS, LEVELS, LEVEL_IDS, TYPES, TYPE_IDS, OLD_WORDS, findRecipe, recipesIn, sourceOf, countIn, typesIn, typeOf, guessType, search, facts, ingredientsText, recipeSpeech, recipeCopy, stepSpeech, stepMinutes, nutritionLines, estimate, lineNutrition, newSave, fixSave, checkRecipe, saveFamily, deleteFamily, toggleFav, isFav, favoritesByType, markCooked, markViewed, progressLines, SK })", ctx);
+for (const f of ["recipe_data.js", "extra_data.js", "recipes.js", "sounds.js"]) vm.runInContext(fs.readFileSync(path.join(__dirname, "..", "www", f), "utf8"), ctx, { filename: f });
+const W = vm.runInContext("({ SOURCES, SOURCES_EXTRA, CAT_KINDS, kindOf, safetyLines, RECIPES, CATS, CAT_IDS, USER_CATS, LEVELS, LEVEL_IDS, TYPES, TYPE_IDS, OLD_WORDS, findRecipe, recipesIn, sourceOf, countIn, typesIn, typeOf, guessType, search, facts, ingredientsText, recipeSpeech, recipeCopy, stepSpeech, stepMinutes, nutritionLines, estimate, lineNutrition, newSave, fixSave, checkRecipe, saveFamily, deleteFamily, toggleFav, isFav, favoritesByType, markCooked, markViewed, progressLines, SK })", ctx);
 let fails = 0, checks = 0;
 function ok(c, m) { checks++; if (!c) { fails++; console.log("FAIL: " + m); } }
 const s0 = W.newSave();
@@ -13,11 +13,11 @@ const s0 = W.newSave();
 const ids = new Set();
 for (const r of W.RECIPES) {
   ok(!ids.has(r.id), "unique id " + r.id); ids.add(r.id);
-  ok(["old", "classic", "new"].includes(r.cat) && W.LEVELS[r.level], r.id + " section and level");
+  ok(["old", "classic", "new", "remedies", "drinks"].includes(r.cat) && W.LEVELS[r.level], r.id + " section and level");
   ok(r.title && r.title.length < 120 && !/[<>]/.test(r.title), r.id + " title");
   ok(r.steps.length >= 1 && r.steps.every(x => x.length > 2), r.id + " steps");
   ok(r.cat === "old" || r.ingredients.length >= 1 || (r.cat === "classic" && r.steps.join(" ").length > 60), r.id + " ingredients");
-  ok(W.SOURCES[r.src], r.id + " source");
+  ok(r.srcx !== undefined ? W.SOURCES_EXTRA[r.srcx] : W.SOURCES[r.src], r.id + " source");
   ok(W.TYPES[W.typeOf(r)], r.id + " kind of meal");
   ok(W.recipeSpeech(r).length > 30 && W.recipeCopy(r).includes(r.title), r.id + " speech and copy");
   const n = W.nutritionLines(r); ok(n.length >= 1, r.id + " nutrition lines");
@@ -25,6 +25,27 @@ for (const r of W.RECIPES) {
   if (r.cat === "old") ok(/not available/.test(n[0]), r.id + " old recipes say why there are no facts");
   ok(!/[─-╿]/.test(r.ingredients.join("") + r.steps.join("")), r.id + " no table drawing characters");
 }
+// Home remedies and drinks
+const rems = W.recipesIn(s0, "remedies"), drinks = W.recipesIn(s0, "drinks");
+ok(rems.length >= 40 && drinks.length >= 80, "remedies " + rems.length + " and drinks " + drinks.length);
+for (const k of ["stomach", "nausea", "headache", "cold", "sleep", "other"]) ok(W.countIn(s0, "remedies", null, k) >= 4, "remedies for " + k);
+for (const k of ["smoothies", "teas", "coffee", "lemonade", "mocktails", "mixed", "waters"]) ok(W.countIn(s0, "drinks", null, k) >= 5, "drinks: " + k);
+for (const r of rems) {
+  ok(r.safety && r.safety.length > 30 && r.doctor && r.doctor.length > 60, r.title + " has safety notes and when to get help");
+  ok(W.recipeSpeech(r).includes("Get medical help") && W.recipeCopy(r).includes("Safety:"), r.title + " safety is read and copied");
+  if (/honey/i.test(r.ingredients.join(" "))) ok(/(baby|babies) under one year/.test(r.safety), r.title + " warns about honey for babies");
+  if (/ginger|peppermint|chamomile|lavender|echinacea|elderberr|valerian|feverfew|turmeric|aloe|sage|cinnamon|green tea|garlic/i.test(r.title)) ok(/NCCIH/.test(r.safety), r.title + " cites NCCIH safety facts");
+}
+ok(/cook/i.test(rems.find(r => /Elderberry/.test(r.title)).safety), "elderberries must be cooked");
+ok(/ragweed/.test(rems.find(r => /Chamomile Tea at Bedtime/.test(r.title)).safety), "chamomile ragweed allergy");
+ok(/911/.test(rems.find(r => r.kind === "headache").doctor), "headache emergency signs");
+const mixed = W.recipesIn(s0, "drinks", null, "mixed");
+for (const d of mixed) ok((d.cat !== "drinks" || d.alcohol) && (d.cat !== "drinks" || /21 and over/.test(W.facts(d) + d.safety)), d.title + " is marked as alcohol, 21 and over");
+for (const d of W.RECIPES.filter(r => r.cat === "drinks" && r.alcohol)) ok(W.kindOf(d, "drinks") === "mixed", d.title + " is in mixed drinks");
+for (const d of W.recipesIn(s0, "drinks", null, "mocktails")) ok(!/\b(rum|vodka|gin|tequila|whiskey|bourbon|brandy|wine)\b/i.test(d.ingredients.join(" ")), d.title + " mocktail has no alcohol");
+ok(drinks.some(d => d.cat === "classic") && drinks.some(d => d.cat === "new"), "drinks gathers drinks from the other sections");
+ok(W.search(s0, "headache").length >= 1 && W.search(s0, "smoothie").length >= 10, "search finds remedies and drinks");
+ok(W.typeOf(rems[0]) === "remedies" && W.typeOf(W.RECIPES.find(r => r.cat === "drinks")) === "drinks", "favorites group remedies and drinks");
 // Sections, kinds of meals and difficulty
 for (const c of ["old", "classic", "new"]) {
   ok(W.countIn(s0, c) >= 150, c + " has many recipes: " + W.countIn(s0, c));

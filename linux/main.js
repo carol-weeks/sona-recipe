@@ -17,8 +17,8 @@ const HERE = GLib.path_get_dirname(System.programPath || System.programInvocatio
 const WWW = GLib.getenv("SONA_RECIPE_WWW") || GLib.build_filenamev([HERE, "..", "www"]);
 const SILENT = !!GLib.getenv("SONA_RECIPE_SILENT");   // tests: no speech, no sound
 function readText(path) { const [, bytes] = GLib.file_get_contents(path); return new TextDecoder().decode(bytes); }
-const NS = (0, eval)(["recipe_data.js", "recipes.js", "sounds.js"].map(f => readText(GLib.build_filenamev([WWW, f]))).join("\n;\n") +
-  "\n;({ VERSION, SOURCES, RECIPES, CATS, CAT_IDS, USER_CATS, LEVELS, LEVEL_IDS, TYPES, TYPE_IDS, OLD_WORDS, HELP_TEXT, findRecipe, recipesIn, countIn, typesIn, typeOf, guessType, search, sourceOf, timeText, facts, ingredientsText, stepsText, recipeSpeech, recipeCopy, stepSpeech, stepMinutes, nutritionLines, estimate, newSave, fixSave, checkRecipe, saveFamily, deleteFamily, toggleFav, isFav, favoritesByType, markCooked, markViewed, progressLines, SK })");
+const NS = (0, eval)(["recipe_data.js", "extra_data.js", "recipes.js", "sounds.js"].map(f => readText(GLib.build_filenamev([WWW, f]))).join("\n;\n") +
+  "\n;({ VERSION, SOURCES, RECIPES, CATS, CAT_IDS, USER_CATS, LEVELS, LEVEL_IDS, TYPES, TYPE_IDS, OLD_WORDS, HELP_TEXT, findRecipe, recipesIn, countIn, typesIn, typeOf, guessType, search, sourceOf, timeText, facts, ingredientsText, stepsText, recipeSpeech, recipeCopy, stepSpeech, stepMinutes, nutritionLines, estimate, safetyLines, kindOf, CAT_KINDS, newSave, fixSave, checkRecipe, saveFamily, deleteFamily, toggleFav, isFav, favoritesByType, markCooked, markViewed, progressLines, SK })");
 
 // ---- Settings and people ------------------------------------------------------------------------
 const CONFIG_DIR = GLib.build_filenamev([GLib.get_user_config_dir(), "sona-recipe"]);
@@ -229,7 +229,7 @@ class Win {
       this.button("Old cooking _words", () => this.wordsPage(), "Key W"), this.button("My _progress", () => this.statsPage(), "Key P"),
       this.button("Sign in and save progre_ss", () => this.accountPage()), this.button("Se_ttings", () => this.settingsPage()), this.button("_Help", () => this.helpPage(() => this.homePage())),
       this.button(this.user ? "Sign _out" : "Sign _in", () => this.signInPage()), this.button("_Quit", () => this.quit())], secs[0]);
-    this.say((greet ? greet + " " : "") + "Choose old, classic, new, family or my recipes, with keys 1 to 5. Press V for your favorite recipes, A to add a recipe, or S to search.", true);
+    this.say((greet ? greet + " " : "") + "Choose old, classic, new, family or my recipes, home remedies or drinks, with keys 1 to 7. Press V for your favorite recipes, A to add a recipe, or S to search.", true);
   }
   // ---- a section: the kinds of meals
   sectionPage(cat) {
@@ -268,6 +268,7 @@ class Win {
     const box = new Gtk.Box({ orientation: Gtk.Orientation.VERTICAL, spacing: 6 }); box.get_style_context().add_class("card");
     box.pack_start(this.label(NS.facts(r), "big", true), false, false, 0);
     if (r.about) box.pack_start(this.label(r.about, "", true), false, false, 0);
+    if (r.safety || r.doctor) { box.pack_start(this.label(r.cat === "remedies" ? "Safety and when to get help" : "Safety", "head"), false, false, 0); for (const l of NS.safetyLines(r)) box.pack_start(this.label(l, "big", true), false, false, 0); }
     box.pack_start(this.label("Ingredients", "head"), false, false, 0);
     if (r.ingredients.length) for (const i of r.ingredients) box.pack_start(this.label("• " + i, "", true), false, false, 0);
     else box.pack_start(this.label(NS.ingredientsText(r), "", true), false, false, 0);
@@ -279,7 +280,7 @@ class Win {
     box.pack_start(this.label("Source: " + NS.sourceOf(r) + (r.note ? " " + r.note + "." : ""), "", true), false, false, 0);
     const fav = NS.isFav(s, id);
     const row = new Gtk.FlowBox({ selection_mode: Gtk.SelectionMode.NONE, max_children_per_line: 4, min_children_per_line: 2, homogeneous: true });
-    const cook = this.button("_Cook step by step", () => this.cookPage(0), "Key C");
+    const cook = this.button(["remedies", "drinks"].indexOf(r.cat) >= 0 ? "_Make it step by step" : "_Cook step by step", () => this.cookPage(0), "Key C");
     this.favBtn = this.button(fav ? "Remove from _favorites" : "Add to _favorites", () => this.toggleFav(), "Key F");
     const btns = [cook, this.favBtn, this.button("_Read it all", () => this.say(NS.recipeSpeech(r), true), "Key R"), this.button("_Ingredients", () => this.say(NS.ingredientsText(r), true), "Key I"),
       this.button("_Nutrition facts", () => this.say(NS.nutritionLines(r).join(" "), true), "Key N"), this.button("I _cooked this", () => this.cooked(), "Key D"),
@@ -289,7 +290,7 @@ class Win {
     btns.forEach(b => row.add(b));
     this.page("recipe", r.title, [row, box], cook);
     this.audio.play("food");
-    this.say((note ? note + " " : "") + r.title + (fav ? ", one of your favorites" : "") + ". " + NS.facts(r) + (this.settings.autoRead && r.about ? " " + r.about : "") + " Press C to cook step by step, F to add to favorites, R to hear it all, or N for nutrition facts.", true);
+    this.say((note ? note + " " : "") + r.title + (fav ? ", one of your favorites" : "") + ". " + NS.facts(r) + (this.settings.autoRead && r.about ? " " + r.about : "") + (r.safety || r.doctor ? " Please read the safety notes. " + (r.alcohol ? "" : "Press R to hear the whole remedy with its safety notes.") : "") + " Press C to make it step by step, F to add to favorites, R to hear it all, or N for nutrition facts.", true);
   }
   back() { if (this.listArgs && this.listArgs[0] === this.rec.cat) this.listPage(...this.listArgs); else if (this.fromPage) this.fromPage(); else this.sectionPage(this.rec.cat); }
   toggleFav() {
@@ -501,6 +502,8 @@ function selfTest(w) {
   w.useProfile(null);
   for (const c of NS.CAT_IDS) { w.sectionPage(c); }
   const t = NS.typesIn(w.save(), "new")[0]; w.listPage("new", t.id, null); w.listPage("new", t.id, "easy");
+  for (const c of ["remedies", "drinks"]) { const k = NS.typesIn(w.save(), c)[0]; w.listPage(c, k.id, null); }
+  const rm = NS.recipesIn(w.save(), "remedies", null, "headache")[0]; w.recipePage(rm.id); w.cookPage(0);
   const r = NS.recipesIn(w.save(), "classic", "medium")[0]; w.recipePage(r.id); w.toggleFav(); if (!NS.isFav(w.save(), r.id)) throw new Error("favorite not saved");
   w.cookPage(0); w.moveStep(1); w.moveStep(-1); w.doneCooking(); if (!w.save().cooked[r.id]) throw new Error("cooked not saved");
   w.copy(); w.favPage(); if (NS.favoritesByType(w.save()).length < 1) throw new Error("favorites tab is empty"); w.searchPage("chicken"); w.statsPage(); w.wordsPage(); w.accountPage(); w.settingsPage(); w.helpPage(() => {});

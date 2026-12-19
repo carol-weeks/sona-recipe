@@ -20,6 +20,8 @@ button.fav { font-weight: bold; }
 .card { background: #fff; border: 3px solid #b5531c; border-radius: 20px; padding: 18px; margin: 10px 0; }
 .card li { margin: 0.35em 0; }
 .source { font-style: italic; }
+.safety { border-left: 6px solid #c01c28; padding: 4px 12px; margin: 10px 0; background: #fff0ef; }
+body.contrast .safety { background: #000; border-color: #ff0; }
 label { display: block; margin: 12px 0 4px; font-weight: bold; }
 input[type=text], input[type=password], input[type=number], textarea, select { width: 100%; padding: 12px; border: 2px solid #b5531c; border-radius: 10px; background: #fff; }
 input[type=checkbox] { width: 1.4em; height: 1.4em; vertical-align: middle; }

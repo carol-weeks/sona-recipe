@@ -5,7 +5,7 @@
 
 stdenv.mkDerivation {
   pname = "sona-recipe";
-  version = "1.1.0";
+  version = "1.2.0";
   src = lib.cleanSource ./.;
   nativeBuildInputs = [ wrapGAppsHook3 gobject-introspection ];
   buildInputs = [ gjs gtk3 at-spi2-core gsettings-desktop-schemas gst_all_1.gstreamer gst_all_1.gst-plugins-base gst_all_1.gst-plugins-good ];
@@ -14,7 +14,7 @@ stdenv.mkDerivation {
     runHook preInstall
     d=$out/share/sona-recipe
     mkdir -p $d/www $d/linux $out/bin
-    cp www/recipe_data.js www/recipes.js www/sounds.js $d/www/
+    cp www/recipe_data.js www/extra_data.js www/recipes.js www/sounds.js $d/www/
     cp linux/main.js linux/makesounds.js linux/speak_helper.py linux/app_voices.py $d/linux/
     cat > $out/bin/sona-recipe <<SH
     #!${stdenv.shell}

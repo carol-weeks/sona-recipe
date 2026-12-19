@@ -43,6 +43,18 @@ app.whenReady().then(async () => {
       key("3"); go("Chicken and turkey"); btns().find(b => / - (Easy|Medium|Hard)/.test(b.textContent)).click();
       ok(/per serving/.test(document.body.textContent) && /Calories/.test(document.body.textContent), "new recipe nutrition facts");
       key("Escape"); key("Escape"); key("Escape");
+      // Home remedies and drinks
+      key("6"); ok(document.title.startsWith("Home remedies") && document.body.textContent.includes("not a substitute for a doctor"), "remedies section with its note");
+      for (const t of ["Stomach bugs", "Nausea", "Headaches", "Colds"]) ok(btns().some(b => b.textContent.startsWith(t)), "remedies for " + t);
+      go("Headaches"); btns().find(b => / - (Easy|Medium|Hard)/.test(b.textContent)).click();
+      ok(document.querySelector(".safety") && document.body.textContent.includes("Get medical help"), "remedy shows safety and when to get help");
+      ok(btns().some(b => b.textContent === "Make it step by step"), "make it step by step");
+      key("Escape"); key("Escape"); key("Escape");
+      key("7"); ok(document.title.startsWith("Drinks and beverages"), "drinks section");
+      for (const t of ["Smoothies", "Teas", "Coffee", "Lemonades", "Punches", "Mixed drinks with alcohol", "Infused waters"]) ok(btns().some(b => b.textContent.startsWith(t)), "drinks: " + t);
+      go("Mixed drinks with alcohol"); btns().find(b => b.textContent.startsWith("Margarita")).click();
+      ok(document.body.textContent.includes("21 and over") && document.querySelector(".safety"), "alcohol drink is marked 21 and over");
+      key("f"); key("Escape"); key("Escape"); key("Escape");
       // Add my own recipe
       key("a"); ok(document.title === "Add a recipe - Sona Recipe", "add page");
       document.getElementById("e_title").value = "Aunt May's Chili"; document.getElementById("e_cat").value = "mine"; document.getElementById("e_level").value = "medium";
@@ -53,8 +65,8 @@ app.whenReady().then(async () => {
       go("Edit this recipe"); document.getElementById("e_title").value = "Aunt May's Best Chili"; go("Save the recipe"); ok(saved().users.Sam.save.family[0].title === "Aunt May's Best Chili", "edit");
       key("Escape"); key("Escape"); key("5"); ok(document.title.startsWith("My recipes") && document.body.textContent.includes("Soups and stews"), "my recipes sorted as a soup");
       key("Escape"); key("s"); document.getElementById("q").value = "apple pie"; go("Search"); ok(/recipes found/.test(document.body.textContent), "search");
-      key("Escape"); key("v"); ok(document.title.startsWith("My favorite recipes") && document.querySelector("#main h2") && btns().length >= 2, "favorites tab, grouped by kind");
-      key("Escape"); ok(btns()[0].textContent.startsWith("My favorite recipes (1)"), "favorites is the first button on the home page");
+      key("Escape"); key("v"); ok(document.title.startsWith("My favorite recipes") && document.querySelector("#main h2") && btns().length >= 2, "favorites tab, grouped by kind"); ok(document.body.textContent.includes("Drinks ("), "drinks group in favorites");
+      key("Escape"); ok(btns()[0].textContent.startsWith("My favorite recipes (2)"), "favorites is the first button on the home page");
       key("2"); key("v"); ok(document.title.startsWith("My favorite recipes"), "V opens favorites from any page");
       btns().find(b => / - Classic, /.test(b.textContent)).click(); ok(document.querySelector(".card"), "open a favorite");
       ok(btns().some(b => b.textContent.startsWith("My favorite recipes")), "favorites button on a recipe");
@@ -64,7 +76,7 @@ app.whenReady().then(async () => {
       key("Escape"); key("t"); document.getElementById("mins").value = "1"; go("Start the timer"); ok(/Timer: 0 minutes 5\\d seconds|Timer: 1 minutes 0 seconds/.test(document.body.textContent), "timer runs");
       go("Stop the timer"); key("Escape");
       go("Sign in and save progress"); ok(document.body.textContent.includes("signed in as Sam"), "account");
-      return "OK: sections, kinds, difficulty, favorites, cooking, my recipes, nutrition, search, timer; " + said.length + " messages spoken";
+      return "OK: sections, kinds, difficulty, remedies, drinks, favorites, cooking, my recipes, nutrition, search, timer; " + said.length + " messages spoken";
     })()`);
   } catch (e) { out = "FAIL " + e.message; }
   console.log(out);

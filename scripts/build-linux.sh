@@ -70,7 +70,7 @@ D=$DATA/sona-recipe-program
 say "Installing into $D."
 rm -rf "$D.new"
 mkdir -p "$D.new/www" "$D.new/linux" "$BIN" "$DATA/applications" "$DATA/icons/hicolor/scalable/apps"
-cp "$SRC"/www/recipe_data.js "$SRC"/www/recipes.js "$SRC"/www/sounds.js "$D.new/www/"
+cp "$SRC"/www/recipe_data.js "$SRC"/www/extra_data.js "$SRC"/www/recipes.js "$SRC"/www/sounds.js "$D.new/www/"
 cp "$SRC"/linux/main.js "$SRC"/linux/makesounds.js "$SRC"/linux/speak_helper.py "$SRC"/linux/app_voices.py "$D.new/linux/"
 cp "$SRC/LICENSE" "$D.new/"
 rm -rf "$D"; mv "$D.new" "$D"

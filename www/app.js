@@ -151,7 +151,7 @@ function homePage(greet) {
     btn("Add a recipe", () => editPage(null), "Key A. Add a family recipe or one of your own"), btn("Search recipes", () => searchPage(), "Key S"),
     btn("Kitchen timer", () => timerPage(0), "Key T"), btn("Old cooking words", wordsPage, "Key W"), btn("My progress", statsPage, "Key P"), btn("Sign in and save progress", accountPage),
     btn("Settings", settingsPage), btn("Help", () => helpPage(() => homePage())), btn(user ? "Sign out" : "Sign in", () => signInPage())], secs[0], () => signInPage());
-  say((greet ? greet + " " : "") + "Choose My favorite recipes, or old, classic, new, family or my recipes. Press Add a recipe to add your own, or Search.", true);
+  say((greet ? greet + " " : "") + "Choose My favorite recipes, or old, classic, new, family or my recipes, home remedies, or drinks. Press Add a recipe to add your own, or Search.", true);
 }
 let curCat = "old", listArgs = null, fromFn = null, rec = null, step = 0, favB = null;
 function sectionPage(cat) {
@@ -178,16 +178,17 @@ function recipePage(id, note) {
   rec = r; markViewed(s, id); persist();
   const fav = isFav(s, id), user_ = USER_CATS.indexOf(r.cat) >= 0;
   favB = btn(fav ? "Remove from favorites" : "Add to favorites", toggleFavorite, "Key F"); favB.className = "fav";
-  const cook = btn("Cook step by step", () => cookPage(0), "Key C");
+  const cook = btn(["remedies", "drinks"].indexOf(r.cat) >= 0 ? "Make it step by step" : "Cook step by step", () => cookPage(0), "Key C");
   const row = el("div", { cls: "row" }, [cook, favB, btn("Read it all", () => say(recipeSpeech(r), true), "Key R"), btn("Ingredients", () => say(ingredientsText(r), true), "Key I"),
     btn("Nutrition facts", () => say(nutritionLines(r).join(" "), true), "Key N"), btn("I cooked this", cookedIt, "Key D"), btn("Copy to share", copyRecipe, "Key Y"),
     user_ ? btn("Edit this recipe", () => editPage(r), "Key E") : null, user_ ? btn("Delete this recipe", () => deletePage(r)) : null, btn("My favorite recipes (" + s.favorites.length + ")", favPage, "Key V"), btn("Back", goBack, "Escape")]);
-  const card = el("section", { cls: "card", "aria-label": "Recipe" }, [p_(facts(r), "big"), r.about ? p_(r.about) : null, h2("Ingredients"),
+  const safe = r.safety || r.doctor ? el("div", { cls: "safety", role: "note" }, [h2(r.cat === "remedies" ? "Safety and when to get help" : "Safety"), ...safetyLines(r).map(l => p_(l))]) : null;
+  const card = el("section", { cls: "card", "aria-label": "Recipe" }, [p_(facts(r), "big"), r.about ? p_(r.about) : null, safe, h2("Ingredients"),
     r.ingredients.length ? el("ul", {}, r.ingredients.map(i => el("li", { text: i }))) : p_(ingredientsText(r)), h2("Steps"), el("ol", {}, r.steps.map(t => el("li", { text: t }))),
     r.notes ? p_("Notes: " + r.notes) : null, h2("Nutrition facts"), ...nutritionLines(r).map(l => p_(l)), p_("Source: " + sourceOf(r) + (r.note ? " " + r.note + "." : ""), "source")]);
   page("recipe", r.title, [row, card], cook, goBack);
   play("food");
-  say((note ? note + " " : "") + r.title + (fav ? ", one of your favorites" : "") + ". " + facts(r) + (S.autoRead && r.about ? " " + r.about : "") + " Choose Cook step by step, Add to favorites, Read it all, or Nutrition facts.", true);
+  say((note ? note + " " : "") + r.title + (fav ? ", one of your favorites" : "") + ". " + facts(r) + (S.autoRead && r.about ? " " + r.about : "") + (r.safety || r.doctor ? " Please read the safety notes." : "") + " Choose Make it step by step, Add to favorites, Read it all, or Nutrition facts.", true);
 }
 function goBack() { if (fromFn) fromFn(); else if (listArgs && rec && listArgs[0] === rec.cat) listPage(...listArgs); else sectionPage(rec ? rec.cat : curCat); }
 function toggleFavorite() {

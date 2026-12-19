@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <!-- Sona Recipe icon: a cooking pot with steam. Copyright (C) 2026 Carol and Josh (jhdrummer3). AGPL-3.0-or-later -->
+  <rect width="256" height="256" rx="52" fill="#b5531c"/>
+  <g fill="none" stroke="#ffe9d6" stroke-width="10" stroke-linecap="round">
+    <path d="M92 70 q-14 -16 0 -32 q14 -16 0 -32" transform="translate(0,20)"/>
+    <path d="M128 70 q-14 -16 0 -32 q14 -16 0 -32" transform="translate(0,14)"/>
+    <path d="M164 70 q-14 -16 0 -32 q14 -16 0 -32" transform="translate(0,20)"/>
+  </g>
+  <rect x="44" y="104" width="168" height="16" rx="8" fill="#ffffff"/>
+  <path d="M56 124 h144 v52 a36 36 0 0 1 -36 36 h-72 a36 36 0 0 1 -36 -36 z" fill="#ffffff"/>
+  <rect x="24" y="132" width="34" height="14" rx="7" fill="#ffffff"/>
+  <rect x="198" y="132" width="34" height="14" rx="7" fill="#ffffff"/>
+  <rect x="112" y="92" width="32" height="14" rx="7" fill="#ffffff"/>
+</svg>

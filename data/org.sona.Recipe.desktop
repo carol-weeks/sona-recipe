@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Sona Recipe
+Comment=Old, classic, new and family recipes, with step-by-step cooking. For blind and sighted cooks.
+Exec=sona-recipe
+Icon=org.sona.Recipe
+Terminal=false
+Categories=Utility;Education;
+Keywords=recipe;cooking;cookbook;kitchen;family;accessible;

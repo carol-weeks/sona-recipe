@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// Sona Recipe: checks the recipes, sections, kinds of meals, difficulty, nutrition, saving and sounds.
+// Always Delicious With Sona: checks the recipes, sections, kinds of meals, difficulty, nutrition, saving and sounds.
 // Run: node tests/test_recipes.js
 "use strict";
 const fs = require("fs"), path = require("path"), vm = require("vm");
 const ctx = {}; vm.createContext(ctx);
 for (const f of ["recipe_data.js", "extra_data.js", "recipes.js", "sounds.js"]) vm.runInContext(fs.readFileSync(path.join(__dirname, "..", "www", f), "utf8"), ctx, { filename: f });
-const W = vm.runInContext("({ SOURCES, SOURCES_EXTRA, CAT_KINDS, kindOf, safetyLines, RECIPES, CATS, CAT_IDS, USER_CATS, LEVELS, LEVEL_IDS, TYPES, TYPE_IDS, OLD_WORDS, findRecipe, recipesIn, sourceOf, countIn, typesIn, typeOf, guessType, search, facts, ingredientsText, recipeSpeech, recipeCopy, stepSpeech, stepMinutes, nutritionLines, estimate, lineNutrition, newSave, fixSave, checkRecipe, saveFamily, deleteFamily, toggleFav, isFav, favoritesByType, markCooked, markViewed, progressLines, SK })", ctx);
+const W = vm.runInContext("({ HELP_TEXT, catKey, isLight, isDiabetic, carbsOf, caloriesOf, fatOf, forOne, forOneSpeech, scaleLine, servingsOf, SOURCES, SOURCES_EXTRA, CAT_KINDS, kindOf, safetyLines, RECIPES, CATS, CAT_IDS, USER_CATS, LEVELS, LEVEL_IDS, TYPES, TYPE_IDS, OLD_WORDS, findRecipe, recipesIn, sourceOf, countIn, typesIn, typeOf, guessType, search, facts, ingredientsText, recipeSpeech, recipeCopy, stepSpeech, stepMinutes, nutritionLines, estimate, lineNutrition, newSave, fixSave, checkRecipe, saveFamily, deleteFamily, toggleFav, isFav, favoritesByType, markCooked, markViewed, progressLines, SK })", ctx);
 let fails = 0, checks = 0;
 function ok(c, m) { checks++; if (!c) { fails++; console.log("FAIL: " + m); } }
 const s0 = W.newSave();
@@ -13,7 +13,7 @@ const s0 = W.newSave();
 const ids = new Set();
 for (const r of W.RECIPES) {
   ok(!ids.has(r.id), "unique id " + r.id); ids.add(r.id);
-  ok(["old", "classic", "new", "remedies", "drinks"].includes(r.cat) && W.LEVELS[r.level], r.id + " section and level");
+  ok(["old", "classic", "new", "remedies", "drinks", "one", "breads"].includes(r.cat) && W.LEVELS[r.level], r.id + " section and level");
   ok(r.title && r.title.length < 120 && !/[<>]/.test(r.title), r.id + " title");
   ok(r.steps.length >= 1 && r.steps.every(x => x.length > 2), r.id + " steps");
   ok(r.cat === "old" || r.ingredients.length >= 1 || (r.cat === "classic" && r.steps.join(" ").length > 60), r.id + " ingredients");
@@ -46,6 +46,40 @@ for (const d of W.recipesIn(s0, "drinks", null, "mocktails")) ok(!/\b(rum|vodka|
 ok(drinks.some(d => d.cat === "classic") && drinks.some(d => d.cat === "new"), "drinks gathers drinks from the other sections");
 ok(W.search(s0, "headache").length >= 1 && W.search(s0, "smoothie").length >= 10, "search finds remedies and drinks");
 ok(W.typeOf(rems[0]) === "remedies" && W.typeOf(W.RECIPES.find(r => r.cat === "drinks")) === "drinks", "favorites group remedies and drinks");
+// Lighter, diabetes-friendly, desserts, breads and pastries, more mixed drinks
+const light = W.recipesIn(s0, "light"), diab = W.recipesIn(s0, "diabetic");
+ok(light.length >= 200 && light.every(r => W.caloriesOf(r) > 0 && W.caloriesOf(r) <= 350 && W.fatOf(r) <= 15 && !r.alcohol), "lighter recipes: " + light.length);
+ok(diab.length >= 150 && diab.every(r => W.carbsOf(r) >= 0 && W.carbsOf(r) <= (["desserts", "drinks"].indexOf(W.typeOf(r)) >= 0 ? 20 : 30) && !r.alcohol), "diabetes-friendly recipes: " + diab.length);
+ok(/not medical advice/.test(W.CATS.light.about) && /not medical advice/.test(W.CATS.diabetic.about), "weight loss and diabetes sections say they are not medical advice");
+for (const t of ["chicken", "fish", "vegetables", "soups", "salads", "desserts"]) { ok(W.countIn(s0, "light", null, t) >= 3, "lighter: " + t); ok(W.countIn(s0, "diabetic", null, t) >= 3, "diabetes-friendly: " + t); }
+const des = W.recipesIn(s0, "desserts");
+ok(des.length >= 150 && des.every(r => W.typeOf(r) === "desserts"), "desserts: " + des.length);
+for (const k of ["cakes", "pies", "cookies", "puddings", "frozen", "candy", "fruit"]) ok(W.countIn(s0, "desserts", null, k) >= 5, "desserts kind " + k);
+ok(!des.some(r => /chopped pickles|salad|cabbage|muffin|tomato/i.test(r.title)), "no pickles, salads or muffins in desserts");
+const brd = W.recipesIn(s0, "breads");
+ok(brd.length >= 60 && W.RECIPES.filter(r => r.cat === "breads").length === 21, "breads and pastries: " + brd.length);
+for (const k of ["yeast", "quick", "biscuits", "rolls", "flatbreads", "pastries"]) ok(W.countIn(s0, "breads", null, k) >= 3, "breads kind " + k);
+ok(brd.some(r => r.cat === "classic") && brd.some(r => r.cat === "old") && brd.some(r => r.title === "Cinnamon Rolls"), "breads gathers from every section");
+ok(W.RECIPES.filter(r => r.cat === "drinks" && r.alcohol).length >= 85, "at least 85 mixed drinks");
+for (const t of ["Manhattan", "Classic Martini", "Mai Tai", "Negroni", "Mint Julep", "Paloma"]) ok(W.RECIPES.some(r => r.title === t && r.alcohol), "mixed drink " + t);
+ok(W.CAT_IDS.map(W.catKey).join("") === "1234567890DB" && new Set(W.CAT_IDS.map(c => W.CATS[c].key)).size === 12, "section keys");
+ok(/^Always Delicious With Sona, version/.test(W.HELP_TEXT), "app name in help");
+// Meals for one
+const ones = W.recipesIn(s0, "one");
+ok(ones.length >= 50 && ones.every(r => W.servingsOf(r) === 1), "meals for one all make one serving: " + ones.length);
+for (const t of ["chicken", "fish", "beef", "pork", "vegetables", "breakfast", "desserts"]) ok(W.countIn(s0, "one", null, t) >= 2, "meals for one: " + t);
+ok(W.RECIPES.filter(r => r.cat === "one").length === 30, "30 written meals for one");
+const cases = [["2 cups flour", 6, "⅓ cup flour"], ["1 and a half cups water", 6, "¼ cup water"], ["6 eggs", 6, "1 egg"], ["¼ teaspoon salt", 6, "a pinch of salt"],
+  ["1 pound (16 ounces) lean ground beef", 4, "4 ounces lean ground beef"], ["⅓ cup ketchup", 6, "1 tablespoon ketchup"], ["2 tablespoons sugar", 6, "1 teaspoon sugar"], ["4 potatoes", 4, "1 potato"], ["1 quart milk", 4, "1 cup milk"], ["3 pounds chicken", 2, "1½ pounds chicken"]];
+for (const [line, n, want] of cases) { const got = W.scaleLine(line, 1 / n).text; ok(got === want, "for one: " + line + " / " + n + " gave " + got); }
+ok(/use a little/.test(W.scaleLine("Nonstick cooking spray", 0.25).text), "lines without amounts say use a little");
+const big = W.RECIPES.find(r => r.title === "Italian Meatloaf"), fo = W.forOne(big);
+ok(fo && fo.from === 6 && fo.lines.length === big.ingredients.length && /makes 6/.test(fo.note), "meatloaf for one");
+ok(W.forOne(W.RECIPES.find(r => r.cat === "old")) === null && W.forOne(ones[0]) === null, "no for-one when servings are unknown or already one");
+ok(W.RECIPES.filter(r => W.forOne(r)).length >= 300, "many recipes can be made for one");
+ok(/For one person/.test(W.forOneSpeech(big)), "for one is read aloud");
+const fam1 = W.saveFamily(W.newSave(), { title: "Big Pot Chili", cat: "family", serves: "8", ingredients: "2 pounds ground beef\n2 cans beans", steps: "Cook." });
+ok(W.forOne(fam1).lines[0] === "4 ounces ground beef", "family recipes can be made for one too");
 // Sections, kinds of meals and difficulty
 for (const c of ["old", "classic", "new"]) {
   ok(W.countIn(s0, c) >= 150, c + " has many recipes: " + W.countIn(s0, c));

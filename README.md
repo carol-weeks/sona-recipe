@@ -1,8 +1,11 @@
-# Sona Recipe
+# Always Delicious With Sona
+
+Formerly called Sona Recipe.
 
 A cookbook app for blind and sighted cooks: 901 recipes from old cookbooks,
-classic cookbooks and modern government kitchens, 41 home remedies, 71 more
-drinks, plus your own family recipes,
+classic cookbooks and modern government kitchens, 41 home remedies, 143 more
+drinks (89 of them mixed drinks for adults), 30 meals for one, 21 breads and
+pastries, plus your own family recipes,
 with step-by-step cooking, a kitchen timer, favorites and nutrition facts.
 
 ## Sections
@@ -28,6 +31,30 @@ with step-by-step cooking, a kitchen timer, favorites and nutrition facts.
   lemonades and juices, punches and mocktails, mixed drinks with alcohol (clearly
   marked for adults 21 and over), and infused waters and spritzers, plus the
   drinks from the old, classic and new recipes.
+- **Lighter recipes for weight loss** (313): recipes with no more than 350
+  calories and 15 grams of fat per serving, chosen from published nutrition facts.
+- **Diabetes-friendly recipes** (241): recipes with no more than 30 grams of
+  carbohydrate per serving, or 20 grams for desserts and drinks, chosen from
+  published nutrition facts. Neither section is medical advice; ask your doctor
+  or a registered dietitian what is right for you.
+- **Desserts** (202): every dessert from all the sections, sorted into cakes,
+  pies and tarts, cookies and bars, puddings, frozen desserts, candy, fruit
+  desserts, and frostings and fillings.
+- **Breads and pastries** (73): yeast breads, quick breads and muffins,
+  biscuits and scones, rolls, flatbreads, and pastries, with 21 breads written
+  for the app and the breads from the old, classic and new recipes.
+- **Meals for one** (61): 30 recipes written to make one serving (chicken,
+  fish, beef, pork, vegetables, breakfast, soups, salads, pasta and desserts),
+  plus the built-in recipes that already make one serving.
+
+## Make it for one person
+
+Any recipe that says how many it serves has a Make it for one person button
+(key O). It works out the ingredient amounts for one, moving small amounts to
+smaller measures (cups to tablespoons to teaspoons, pounds to ounces, a pinch
+for tiny amounts of salt or spice), and reads them aloud. Cooking step by step
+and the Ingredients button then use the amounts for one. The 1824 and 1910
+recipes do not say how many they serve, so they cannot be made smaller.
 
 In every section, recipes are sorted by kind of meal: chicken and turkey, fish
 and seafood, beef, pork, lamb and other meats, vegetables and vegetarian, soups
@@ -84,11 +111,13 @@ recipes you have looked at and cooked, by difficulty.
   Narrator on Windows, TalkBack on Android and VoiceOver on iPhone.
 - Every action has a key and a button.
 - Keys on the home page: 1 old, 2 classic, 3 new, 4 family, 5 my recipes,
-  6 home remedies, 7 drinks,
+  6 home remedies, 7 drinks, 8 meals for one, 9 lighter recipes,
+  0 diabetes-friendly, D desserts, B breads and pastries,
   A add a recipe, S search, T timer, W old cooking words, P progress.
 - V opens My favorite recipes from any page.
 - On a recipe: C cook step by step, F favorite, R read it all, I ingredients,
-  N nutrition facts, D I cooked this, Y copy, E edit your own recipe.
+  N nutrition facts, O make it for one person, D I cooked this, Y copy,
+  E edit your own recipe.
 - Cooking: Right arrow, N or Enter next step; Left arrow or P step before;
   R or Space repeat; T timer; I ingredients; D done.
 - Anywhere: F1 help, F2 voice on or off, F3 sound effects, Escape go back.
@@ -117,7 +146,8 @@ recipes you have looked at and cooked, by difficulty.
 ## Where the recipes come from
 
 The built-in recipes from cookbooks and government kitchens are in the public
-domain. The home remedies and the added drinks were written for Sona Recipe.
+domain. The home remedies, the added drinks, the meals for one and the breads and
+pastries were written for Always Delicious With Sona.
 Sources:
 
 - The Virginia Housewife by Mary Randolph, 1824, Project Gutenberg ebook 12519.
@@ -135,6 +165,6 @@ all the way through.
 
 ## License
 
-Sona Recipe is free software under the GNU Affero General Public License,
+Always Delicious With Sona is free software under the GNU Affero General Public License,
 version 3 or later. See LICENSE.
 Copyright (C) 2026 Carol and Josh (jhdrummer3).

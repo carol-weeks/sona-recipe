@@ -1,7 +1,7 @@
 [Desktop Entry]
 Type=Application
-Name=Sona Recipe
-Comment=Old, classic, new and family recipes, with step-by-step cooking. For blind and sighted cooks.
+Name=Always Delicious With Sona
+Comment=Recipes old and new, desserts, breads, drinks, lighter and diabetes-friendly recipes, with step-by-step cooking. For blind and sighted cooks.
 Exec=sona-recipe
 Icon=org.sona.Recipe
 Terminal=false

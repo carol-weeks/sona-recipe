@@ -21,7 +21,7 @@ app.whenReady().then(async () => {
       const key = k => document.dispatchEvent(new KeyboardEvent("keydown", { key: k, bubbles: true }));
       const saved = () => JSON.parse(localStorage.getItem("sonarecipe"));
       go("New person"); const ins = document.querySelectorAll("#main input"); ins[0].value = "Sam"; ins[1].value = ins[2].value = "pw1"; go("Make my profile"); await tick(300);
-      ok(document.title.startsWith("Sam's Sona Recipe"), "signed in: " + document.title);
+      ok(document.title.startsWith("Sam's Always Delicious With Sona"), "signed in: " + document.title);
       go("Sign out"); go("Sam"); document.querySelector("#main input").value = "nope"; go("Sign in"); await tick(200); ok(document.title.startsWith("Password"), "wrong password refused");
       document.querySelector("#main input").value = "pw1"; go("Sign in"); await tick(200);
       // Sections, kinds of meals and difficulty
@@ -55,8 +55,24 @@ app.whenReady().then(async () => {
       go("Mixed drinks with alcohol"); btns().find(b => b.textContent.startsWith("Margarita")).click();
       ok(document.body.textContent.includes("21 and over") && document.querySelector(".safety"), "alcohol drink is marked 21 and over");
       key("f"); key("Escape"); key("Escape"); key("Escape");
+      // Meals for one, and making any recipe for one person
+      key("8"); ok(document.title.startsWith("Meals for one"), "meals for one section");
+      for (const k of ["Chicken and turkey", "Fish and seafood", "Beef", "Pork"]) ok(btns().some(b => b.textContent.startsWith(k)), "meals for one: " + k);
+      key("Escape"); key("3"); go("Beef"); btns().find(b => b.textContent.startsWith("Italian Meatloaf")).click();
+      go("Make it for one person"); ok(document.body.textContent.includes("Ingredients for one person") && document.body.textContent.includes("4 ounces lean ground beef") === false && document.body.textContent.includes("ounces lean ground beef"), "meatloaf amounts for one");
+      key("c"); key("Escape"); ok(document.body.textContent.includes("Ingredients for one person"), "for one stays on after cooking");
+      key("o"); ok(!document.body.textContent.includes("Ingredients for one person"), "O shows the whole recipe again");
+      key("Escape"); key("Escape"); key("Escape");
+      // Lighter, diabetes-friendly, desserts, breads and pastries
+      key("9"); ok(document.title.startsWith("Lighter recipes for weight loss") && document.body.textContent.includes("not medical advice"), "lighter recipes section");
+      key("Escape"); key("0"); ok(document.title.startsWith("Diabetes-friendly recipes") && document.body.textContent.includes("not medical advice"), "diabetes-friendly section");
+      key("Escape"); key("d"); ok(document.title.startsWith("Desserts") && btns().some(b => b.textContent.startsWith("Cakes and cupcakes")), "desserts section");
+      key("Escape"); key("b"); ok(document.title.startsWith("Breads and pastries") && btns().some(b => b.textContent.startsWith("Yeast breads")), "breads section");
+      go("Pastries, doughnuts and crusts"); ok(btns().some(b => b.textContent.startsWith("Cream Puffs")), "cream puffs in pastries");
+      key("Escape"); key("Escape");
+      ok(document.title.startsWith("Sam's Always Delicious With Sona") && btns().some(b => b.textContent.startsWith("D. Desserts")) && btns().some(b => b.textContent.startsWith("0. Diabetes")), "home shows keys D and 0");
       // Add my own recipe
-      key("a"); ok(document.title === "Add a recipe - Sona Recipe", "add page");
+      key("a"); ok(document.title === "Add a recipe - Always Delicious With Sona", "add page");
       document.getElementById("e_title").value = "Aunt May's Chili"; document.getElementById("e_cat").value = "mine"; document.getElementById("e_level").value = "medium";
       document.getElementById("e_ing").value = "1 pound ground beef\\n1 onion\\n2 cups beans"; document.getElementById("e_steps").value = "Brown the beef.\\nAdd the rest.\\nSimmer 30 minutes.";
       go("Save the recipe"); ok(document.title.startsWith("Aunt May's Chili"), "saved recipe page");
@@ -76,7 +92,7 @@ app.whenReady().then(async () => {
       key("Escape"); key("t"); document.getElementById("mins").value = "1"; go("Start the timer"); ok(/Timer: 0 minutes 5\\d seconds|Timer: 1 minutes 0 seconds/.test(document.body.textContent), "timer runs");
       go("Stop the timer"); key("Escape");
       go("Sign in and save progress"); ok(document.body.textContent.includes("signed in as Sam"), "account");
-      return "OK: sections, kinds, difficulty, remedies, drinks, favorites, cooking, my recipes, nutrition, search, timer; " + said.length + " messages spoken";
+      return "OK: sections, kinds, lighter, diabetes-friendly, desserts, breads, difficulty, remedies, drinks, meals for one, favorites, cooking, my recipes, nutrition, search, timer; " + said.length + " messages spoken";
     })()`);
   } catch (e) { out = "FAIL " + e.message; }
   console.log(out);

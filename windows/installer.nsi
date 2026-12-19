@@ -1,7 +1,7 @@
 ; SPDX-License-Identifier: AGPL-3.0-or-later
 Unicode true
 !include "MUI2.nsh"
-Name "Sona Recipe"
+Name "Always Delicious With Sona"
 OutFile "${OUT}"
 InstallDir "$LOCALAPPDATA\Programs\Sona Recipe"
 RequestExecutionLevel user
@@ -19,15 +19,17 @@ Section
   SetOutPath "$INSTDIR"
   File /r "${SRC}/*"
   WriteUninstaller "$INSTDIR\Uninstall.exe"
-  CreateShortcut "$SMPROGRAMS\Sona Recipe.lnk" "$INSTDIR\SonaRecipe.exe" "" "$INSTDIR\resources\app\icon.ico"
-  CreateShortcut "$DESKTOP\Sona Recipe.lnk" "$INSTDIR\SonaRecipe.exe" "" "$INSTDIR\resources\app\icon.ico"
-  WriteRegStr HKCU "${UKEY}" "DisplayName" "Sona Recipe"
+  Delete "$SMPROGRAMS\Sona Recipe.lnk"
+  Delete "$DESKTOP\Sona Recipe.lnk"
+  CreateShortcut "$SMPROGRAMS\Always Delicious With Sona.lnk" "$INSTDIR\SonaRecipe.exe" "" "$INSTDIR\resources\app\icon.ico"
+  CreateShortcut "$DESKTOP\Always Delicious With Sona.lnk" "$INSTDIR\SonaRecipe.exe" "" "$INSTDIR\resources\app\icon.ico"
+  WriteRegStr HKCU "${UKEY}" "DisplayName" "Always Delicious With Sona"
   WriteRegStr HKCU "${UKEY}" "DisplayVersion" "${VERSION}"
   WriteRegStr HKCU "${UKEY}" "UninstallString" '"$INSTDIR\Uninstall.exe"'
 SectionEnd
 Section "Uninstall"
-  Delete "$SMPROGRAMS\Sona Recipe.lnk"
-  Delete "$DESKTOP\Sona Recipe.lnk"
+  Delete "$SMPROGRAMS\Always Delicious With Sona.lnk"
+  Delete "$DESKTOP\Always Delicious With Sona.lnk"
   RMDir /r "$LOCALAPPDATA\Programs\Sona Recipe"
   DeleteRegKey HKCU "${UKEY}"
 SectionEnd

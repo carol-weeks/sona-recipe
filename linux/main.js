@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// Sona Recipe for Linux: GTK 3, run with GJS. Copyright (C) 2026 Carol and Josh (jhdrummer3).
+// Always Delicious With Sona for Linux: GTK 3, run with GJS. Copyright (C) 2026 Carol and Josh (jhdrummer3).
 // Old, classic, new, family and your own recipes, with step-by-step cooking,
 // for blind and sighted cooks. The recipes, rules and sounds are shared with the
 // phone, Windows and web app (in ../www).
@@ -12,13 +12,13 @@ let Gst = null;
 try { imports.gi.versions.Gst = "1.0"; Gst = imports.gi.Gst; Gst.init(null); } catch (e) { Gst = null; }
 
 const APP_ID = "org.sona.Recipe";
-const NAME = "Sona Recipe";
+const NAME = "Always Delicious With Sona";
 const HERE = GLib.path_get_dirname(System.programPath || System.programInvocationName);
 const WWW = GLib.getenv("SONA_RECIPE_WWW") || GLib.build_filenamev([HERE, "..", "www"]);
 const SILENT = !!GLib.getenv("SONA_RECIPE_SILENT");   // tests: no speech, no sound
 function readText(path) { const [, bytes] = GLib.file_get_contents(path); return new TextDecoder().decode(bytes); }
 const NS = (0, eval)(["recipe_data.js", "extra_data.js", "recipes.js", "sounds.js"].map(f => readText(GLib.build_filenamev([WWW, f]))).join("\n;\n") +
-  "\n;({ VERSION, SOURCES, RECIPES, CATS, CAT_IDS, USER_CATS, LEVELS, LEVEL_IDS, TYPES, TYPE_IDS, OLD_WORDS, HELP_TEXT, findRecipe, recipesIn, countIn, typesIn, typeOf, guessType, search, sourceOf, timeText, facts, ingredientsText, stepsText, recipeSpeech, recipeCopy, stepSpeech, stepMinutes, nutritionLines, estimate, safetyLines, kindOf, CAT_KINDS, newSave, fixSave, checkRecipe, saveFamily, deleteFamily, toggleFav, isFav, favoritesByType, markCooked, markViewed, progressLines, SK })");
+  "\n;({ VERSION, SOURCES, RECIPES, CATS, CAT_IDS, USER_CATS, LEVELS, LEVEL_IDS, TYPES, TYPE_IDS, OLD_WORDS, HELP_TEXT, findRecipe, recipesIn, countIn, typesIn, typeOf, guessType, search, sourceOf, timeText, facts, ingredientsText, stepsText, recipeSpeech, recipeCopy, stepSpeech, stepMinutes, nutritionLines, estimate, safetyLines, kindOf, CAT_KINDS, catKey, isLight, isDiabetic, carbsOf, caloriesOf, fatOf, forOne, forOneSpeech, servingsOf, newSave, fixSave, checkRecipe, saveFamily, deleteFamily, toggleFav, isFav, favoritesByType, markCooked, markViewed, progressLines, SK })");
 
 // ---- Settings and people ------------------------------------------------------------------------
 const CONFIG_DIR = GLib.build_filenamev([GLib.get_user_config_dir(), "sona-recipe"]);
@@ -220,16 +220,16 @@ class Win {
   // ---- home
   homePage(greet) {
     const s = this.save();
-    const secs = NS.CAT_IDS.map(c => this.button("_" + NS.CATS[c].key + ". " + NS.CATS[c].name + " (" + NS.countIn(s, c) + ")", () => this.sectionPage(c), NS.CATS[c].about, NS.CATS[c].key + ". " + NS.CATS[c].name + ", " + NS.countIn(s, c) + " recipes"));
+    const secs = NS.CAT_IDS.map(c => this.button("_" + NS.catKey(c) + ". " + NS.CATS[c].name + " (" + NS.countIn(s, c) + ")", () => this.sectionPage(c), NS.CATS[c].about, NS.catKey(c) + ". " + NS.CATS[c].name + ", " + NS.countIn(s, c) + " recipes"));
     const timer = this.timerEnd ? this.label(this.timerText(), "big", true) : null;
     const favs = this.button("My _favorite recipes (" + s.favorites.length + ")", () => this.favPage(), "Key V, from any page. The recipes you add to favorites", "My favorite recipes, " + s.favorites.length);
-    this.page("home", (this.user ? this.user + "'s " : "") + "Sona Recipe", [timer, favs, ...secs,
+    this.page("home", (this.user ? this.user + "'s " : "") + "Always Delicious With Sona", [timer, favs, ...secs,
       this.button("_Add a recipe", () => this.editPage(null), "Key A. Add a family recipe or one of your own"), this.button("_Search recipes", () => this.searchPage(), "Key S"),
       this.button("Kitchen _timer", () => this.timerPage(0), "Key T"),
       this.button("Old cooking _words", () => this.wordsPage(), "Key W"), this.button("My _progress", () => this.statsPage(), "Key P"),
       this.button("Sign in and save progre_ss", () => this.accountPage()), this.button("Se_ttings", () => this.settingsPage()), this.button("_Help", () => this.helpPage(() => this.homePage())),
       this.button(this.user ? "Sign _out" : "Sign _in", () => this.signInPage()), this.button("_Quit", () => this.quit())], secs[0]);
-    this.say((greet ? greet + " " : "") + "Choose old, classic, new, family or my recipes, home remedies or drinks, with keys 1 to 7. Press V for your favorite recipes, A to add a recipe, or S to search.", true);
+    this.say((greet ? greet + " " : "") + "Choose old, classic, new, family or my recipes, home remedies, drinks, meals for one, lighter recipes, diabetes-friendly recipes, desserts, or breads and pastries, with keys 1 to 9, 0, D and B. Press V for your favorite recipes, A to add a recipe, or S to search.", true);
   }
   // ---- a section: the kinds of meals
   sectionPage(cat) {
@@ -262,15 +262,17 @@ class Win {
     this.say(where + ". " + (level ? NS.LEVELS[level] + " only. " : "") + list.length + " recipes." + (list.length ? " The first is " + list[0].title + "." : ""), true);
   }
   // ---- one recipe
-  recipePage(id, note) {
+  recipePage(id, note, keepOne) {
     const s = this.save(), r = NS.findRecipe(s, id); if (!r) { this.homePage(); return; }
-    this.rec = r; NS.markViewed(s, id); this.persist();
+    if (!keepOne || !this.rec || this.rec.id !== id) this.oneMode = false;
+    this.rec = r; const one = this.oneMode ? NS.forOne(r) : null; NS.markViewed(s, id); this.persist();
     const box = new Gtk.Box({ orientation: Gtk.Orientation.VERTICAL, spacing: 6 }); box.get_style_context().add_class("card");
     box.pack_start(this.label(NS.facts(r), "big", true), false, false, 0);
     if (r.about) box.pack_start(this.label(r.about, "", true), false, false, 0);
     if (r.safety || r.doctor) { box.pack_start(this.label(r.cat === "remedies" ? "Safety and when to get help" : "Safety", "head"), false, false, 0); for (const l of NS.safetyLines(r)) box.pack_start(this.label(l, "big", true), false, false, 0); }
-    box.pack_start(this.label("Ingredients", "head"), false, false, 0);
-    if (r.ingredients.length) for (const i of r.ingredients) box.pack_start(this.label("• " + i, "", true), false, false, 0);
+    box.pack_start(this.label(one ? "Ingredients for one person" : "Ingredients", "head"), false, false, 0);
+    if (one) box.pack_start(this.label(one.note, "", true), false, false, 0);
+    if (r.ingredients.length) for (const i of (one ? one.lines : r.ingredients)) box.pack_start(this.label("• " + i, "", true), false, false, 0);
     else box.pack_start(this.label(NS.ingredientsText(r), "", true), false, false, 0);
     box.pack_start(this.label("Steps", "head"), false, false, 0);
     r.steps.forEach((st, i) => box.pack_start(this.label((i + 1) + ". " + st, "", true), false, false, 0));
@@ -282,16 +284,24 @@ class Win {
     const row = new Gtk.FlowBox({ selection_mode: Gtk.SelectionMode.NONE, max_children_per_line: 4, min_children_per_line: 2, homogeneous: true });
     const cook = this.button(["remedies", "drinks"].indexOf(r.cat) >= 0 ? "_Make it step by step" : "_Cook step by step", () => this.cookPage(0), "Key C");
     this.favBtn = this.button(fav ? "Remove from _favorites" : "Add to _favorites", () => this.toggleFav(), "Key F");
-    const btns = [cook, this.favBtn, this.button("_Read it all", () => this.say(NS.recipeSpeech(r), true), "Key R"), this.button("_Ingredients", () => this.say(NS.ingredientsText(r), true), "Key I"),
+    const canOne = !!NS.forOne(r);
+    const oneBtn = canOne ? this.button(one ? "Show the _whole recipe (makes " + one.from + ")" : "Make it for _one person", () => this.toggleOne(), "Key O") : null;
+    const btns = [cook, this.favBtn, oneBtn, this.button("_Read it all", () => this.say(NS.recipeSpeech(r), true), "Key R"), this.button("_Ingredients", () => this.say(this.ingText(r), true), "Key I"),
       this.button("_Nutrition facts", () => this.say(NS.nutritionLines(r).join(" "), true), "Key N"), this.button("I _cooked this", () => this.cooked(), "Key D"),
       this.button("Cop_y to share", () => this.copy(), "Key Y")];
     if (NS.USER_CATS.indexOf(r.cat) >= 0) btns.push(this.button("_Edit this recipe", () => this.editPage(r), "Key E"), this.button("Delete this recipe", () => this.deletePage(r)));
     btns.push(this.button("My favorite recipes (" + s.favorites.length + ")", () => this.favPage(), "Key V"), this.button("_Back", () => this.back()));
-    btns.forEach(b => row.add(b));
+    btns.filter(Boolean).forEach(b => row.add(b));
     this.page("recipe", r.title, [row, box], cook);
     this.audio.play("food");
     this.say((note ? note + " " : "") + r.title + (fav ? ", one of your favorites" : "") + ". " + NS.facts(r) + (this.settings.autoRead && r.about ? " " + r.about : "") + (r.safety || r.doctor ? " Please read the safety notes. " + (r.alcohol ? "" : "Press R to hear the whole remedy with its safety notes.") : "") + " Press C to make it step by step, F to add to favorites, R to hear it all, or N for nutrition facts.", true);
   }
+  toggleOne() {
+    const r = this.rec; if (!r || !NS.forOne(r)) { this.audio.play("wrong"); this.say("This recipe does not say how many it makes, so it cannot be made smaller.", true); return; }
+    this.oneMode = !this.oneMode; this.audio.play("step");
+    this.recipePage(r.id, this.oneMode ? NS.forOneSpeech(r) : "Showing the whole recipe again, for " + NS.servingsOf(r) + ".", true);
+  }
+  ingText(r) { return this.oneMode && NS.forOne(r) ? NS.forOneSpeech(r) : NS.ingredientsText(r); }
   back() { if (this.listArgs && this.listArgs[0] === this.rec.cat) this.listPage(...this.listArgs); else if (this.fromPage) this.fromPage(); else this.sectionPage(this.rec.cat); }
   toggleFav() {
     const r = this.rec; if (!r) return;
@@ -311,8 +321,8 @@ class Win {
     const next = this.button(i === r.steps.length - 1 ? "_Done cooking" : "_Next step", () => i === r.steps.length - 1 ? this.doneCooking() : this.moveStep(1), "Right arrow, N or Enter");
     const row = new Gtk.FlowBox({ selection_mode: Gtk.SelectionMode.NONE, max_children_per_line: 3, min_children_per_line: 2, homogeneous: true });
     [next, this.button("_Previous step", () => this.moveStep(-1), "Left arrow or P"), this.button("_Repeat", () => this.say(NS.stepSpeech(r, this.step), true), "R or Space"),
-      this.button("_Ingredients", () => this.say(NS.ingredientsText(r), true), "Key I"), this.button(mins ? "Start a " + mins + " minute _timer" : "Kitchen _timer", () => mins ? this.startTimer(mins) : this.timerPage(0), "Key T"),
-      this.button("_Back to the recipe", () => this.recipePage(r.id), "Escape")].forEach(b => row.add(b));
+      this.button("_Ingredients", () => this.say(this.ingText(r), true), "Key I"), this.button(mins ? "Start a " + mins + " minute _timer" : "Kitchen _timer", () => mins ? this.startTimer(mins) : this.timerPage(0), "Key T"),
+      this.button("_Back to the recipe", () => this.recipePage(r.id, "", true), "Escape")].forEach(b => row.add(b));
     this.page("cook", "Cooking: " + r.title, [stepL, row, this.timerEnd ? this.label(this.timerText(), "", true) : null], next);
     this.say(NS.stepSpeech(r, i) + (mins ? " Press T to start a " + mins + " minute timer." : ""), true);
   }
@@ -460,7 +470,7 @@ class Win {
       if (id === "help") this.helpBack();
       else if (id === "password" || id === "newprofile") this.signInPage();
       else if (id === "password2") this.accountPage();
-      else if (id === "cook" || id === "delete") this.recipePage(this.rec.id);
+      else if (id === "cook" || id === "delete") this.recipePage(this.rec.id, "", true);
       else if (id === "recipe") this.back();
       else if (id === "list") this.sectionPage(this.listArgs[0]);
       else if (id === "edit") { if (this.editing) this.recipePage(this.editing.id); else this.homePage(); }
@@ -480,14 +490,14 @@ class Win {
     }
     if (this.pageId === "section" && k === "a" && NS.USER_CATS.indexOf(this.cat) >= 0) { this.editPage(null, this.cat); return true; }
     if (this.pageId === "recipe" && this.rec) {
-      const r = this.rec, m = { c: () => this.cookPage(0), f: () => this.toggleFav(), r: () => this.say(NS.recipeSpeech(r), true), i: () => this.say(NS.ingredientsText(r), true),
+      const r = this.rec, m = { c: () => this.cookPage(0), f: () => this.toggleFav(), r: () => this.say(NS.recipeSpeech(r), true), i: () => this.say(this.ingText(r), true), o: () => this.toggleOne(),
         n: () => this.say(NS.nutritionLines(r).join(" "), true), d: () => this.cooked(), y: () => this.copy(), e: () => { if (NS.USER_CATS.indexOf(r.cat) >= 0) this.editPage(r); } };
       if (m[k]) { m[k](); return true; }
     }
     if (this.pageId === "cook" && this.rec) {
       const last = this.step === this.rec.steps.length - 1;
       const m = { Right: () => this.moveStep(1), n: () => this.moveStep(1), Left: () => this.moveStep(-1), p: () => this.moveStep(-1), r: () => this.say(NS.stepSpeech(this.rec, this.step), true),
-        space: () => this.say(NS.stepSpeech(this.rec, this.step), true), i: () => this.say(NS.ingredientsText(this.rec), true), d: () => this.doneCooking(),
+        space: () => this.say(NS.stepSpeech(this.rec, this.step), true), i: () => this.say(this.ingText(this.rec), true), d: () => this.doneCooking(),
         t: () => { const m2 = NS.stepMinutes(this.rec.steps[this.step]); if (m2) this.startTimer(m2); else this.timerPage(0); } };
       if (k === "Return" && !(focus instanceof Gtk.Button)) { if (last) this.doneCooking(); else this.moveStep(1); return true; }
       if (m[k]) { m[k](); return true; }
@@ -503,6 +513,8 @@ function selfTest(w) {
   for (const c of NS.CAT_IDS) { w.sectionPage(c); }
   const t = NS.typesIn(w.save(), "new")[0]; w.listPage("new", t.id, null); w.listPage("new", t.id, "easy");
   for (const c of ["remedies", "drinks"]) { const k = NS.typesIn(w.save(), c)[0]; w.listPage(c, k.id, null); }
+  const big = NS.RECIPES.find(x => NS.servingsOf(x) > 2 && x.ingredients.length); w.recipePage(big.id); w.toggleOne(); if (!w.oneMode) throw new Error("one person mode"); w.cookPage(0); w.recipePage(big.id, "", true); w.toggleOne();
+  w.sectionPage("one"); w.listPage("one", null, "easy");
   const rm = NS.recipesIn(w.save(), "remedies", null, "headache")[0]; w.recipePage(rm.id); w.cookPage(0);
   const r = NS.recipesIn(w.save(), "classic", "medium")[0]; w.recipePage(r.id); w.toggleFav(); if (!NS.isFav(w.save(), r.id)) throw new Error("favorite not saved");
   w.cookPage(0); w.moveStep(1); w.moveStep(-1); w.doneCooking(); if (!w.save().cooked[r.id]) throw new Error("cooked not saved");

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Build Sona Recipe for Android: cd mobile/android && nix-shell sdk.nix --run ./build.sh
+# Build Always Delicious With Sona for Android: cd mobile/android && nix-shell sdk.nix --run ./build.sh
 # Makes build/SonaRecipe.apk with the app from ../www, signed with release.keystore.
 # Keep release.keystore and its password file safe (they are not in git):
 # phones only accept updates signed with the same key.
@@ -7,8 +7,8 @@ set -euo pipefail
 cd "$(dirname "$0")"
 BT=$ANDROID_HOME/build-tools/35.0.0
 JAR=$ANDROID_HOME/platforms/android-35/android.jar
-VERSION_CODE=${VERSION_CODE:-3}
-VERSION_NAME=${VERSION_NAME:-1.2.0}
+VERSION_CODE=${VERSION_CODE:-4}
+VERSION_NAME=${VERSION_NAME:-1.3.0}
 :
 rm -rf build && mkdir -p build/gen build/classes build/dex build/assets
 cp -rL ../../www build/assets/www
@@ -28,7 +28,7 @@ if [ ! -f release.keystore ]; then
   chmod 600 release.keystore.password
   keytool -genkeypair -keystore release.keystore -storepass "$PASS" -keypass "$PASS" \
     -alias sonarecipe -keyalg RSA -keysize 3072 -validity 10000 \
-    -dname "CN=Sona Recipe" >/dev/null 2>&1
+    -dname "CN=Always Delicious With Sona" >/dev/null 2>&1
 fi
 "$BT/apksigner" sign --ks release.keystore --ks-key-alias sonarecipe \
   --ks-pass file:release.keystore.password --out build/SonaRecipe.apk build/aligned.apk

@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// Sona Recipe for phones (Android), Windows and web browsers (iPhone too).
+// Always Delicious With Sona for phones (Android), Windows and web browsers (iPhone too).
 // Copyright (C) 2026 Carol and Josh (jhdrummer3).
 // The recipes, rules and sounds are the same files the Linux app uses.
 "use strict";
-const NAME = "Sona Recipe";
+const NAME = "Always Delicious With Sona";
 const $ = id => document.getElementById(id);
 const native = window.AppNative || null;
 const KEY = "sonarecipe";
@@ -145,13 +145,13 @@ function useProfile(n, fresh) {
 // ---- Home, sections, lists ----------------------------------------------------------------------------
 function homePage(greet) {
   const s = save();
-  const secs = CAT_IDS.map(c => btn(CATS[c].key + ". " + CATS[c].name + " (" + countIn(s, c) + ")", () => sectionPage(c), CATS[c].about));
+  const secs = CAT_IDS.map(c => btn(catKey(c) + ". " + CATS[c].name + " (" + countIn(s, c) + ")", () => sectionPage(c), CATS[c].about));
   const favs = btn("My favorite recipes (" + s.favorites.length + ")", favPage, "Key V, from any page. The recipes you add to favorites"); favs.className = "main";
-  page("home", (user ? user + "'s " : "") + "Sona Recipe", [timerEnd ? p_(timerText(), "big") : null, favs, ...secs,
+  page("home", (user ? user + "'s " : "") + "Always Delicious With Sona", [timerEnd ? p_(timerText(), "big") : null, favs, ...secs,
     btn("Add a recipe", () => editPage(null), "Key A. Add a family recipe or one of your own"), btn("Search recipes", () => searchPage(), "Key S"),
     btn("Kitchen timer", () => timerPage(0), "Key T"), btn("Old cooking words", wordsPage, "Key W"), btn("My progress", statsPage, "Key P"), btn("Sign in and save progress", accountPage),
     btn("Settings", settingsPage), btn("Help", () => helpPage(() => homePage())), btn(user ? "Sign out" : "Sign in", () => signInPage())], secs[0], () => signInPage());
-  say((greet ? greet + " " : "") + "Choose My favorite recipes, or old, classic, new, family or my recipes, home remedies, or drinks. Press Add a recipe to add your own, or Search.", true);
+  say((greet ? greet + " " : "") + "Choose My favorite recipes, or old, classic, new, family or my recipes, home remedies, drinks, meals for one, lighter recipes for weight loss, diabetes-friendly recipes, desserts, or breads and pastries. Press Add a recipe to add your own, or Search.", true);
 }
 let curCat = "old", listArgs = null, fromFn = null, rec = null, step = 0, favB = null;
 function sectionPage(cat) {
@@ -173,23 +173,33 @@ function listPage(cat, type, level) {
 }
 
 // ---- One recipe ---------------------------------------------------------------------------------------
-function recipePage(id, note) {
+let oneMode = false;
+function recipePage(id, note, keepOne) {
   const s = save(), r = findRecipe(s, id); if (!r) { homePage(); return; }
-  rec = r; markViewed(s, id); persist();
+  if (!keepOne || !rec || rec.id !== id) oneMode = false;
+  rec = r; const one = oneMode ? forOne(r) : null; markViewed(s, id); persist();
   const fav = isFav(s, id), user_ = USER_CATS.indexOf(r.cat) >= 0;
   favB = btn(fav ? "Remove from favorites" : "Add to favorites", toggleFavorite, "Key F"); favB.className = "fav";
   const cook = btn(["remedies", "drinks"].indexOf(r.cat) >= 0 ? "Make it step by step" : "Cook step by step", () => cookPage(0), "Key C");
-  const row = el("div", { cls: "row" }, [cook, favB, btn("Read it all", () => say(recipeSpeech(r), true), "Key R"), btn("Ingredients", () => say(ingredientsText(r), true), "Key I"),
+  const oneB = forOne(r) ? btn(one ? "Show the whole recipe (makes " + one.from + ")" : "Make it for one person", toggleOne, "Key O") : null;
+  if (oneB) oneB.setAttribute("aria-pressed", one ? "true" : "false");
+  const row = el("div", { cls: "row" }, [cook, favB, oneB, btn("Read it all", () => say(recipeSpeech(r), true), "Key R"), btn("Ingredients", () => say(ingText(r), true), "Key I"),
     btn("Nutrition facts", () => say(nutritionLines(r).join(" "), true), "Key N"), btn("I cooked this", cookedIt, "Key D"), btn("Copy to share", copyRecipe, "Key Y"),
     user_ ? btn("Edit this recipe", () => editPage(r), "Key E") : null, user_ ? btn("Delete this recipe", () => deletePage(r)) : null, btn("My favorite recipes (" + s.favorites.length + ")", favPage, "Key V"), btn("Back", goBack, "Escape")]);
   const safe = r.safety || r.doctor ? el("div", { cls: "safety", role: "note" }, [h2(r.cat === "remedies" ? "Safety and when to get help" : "Safety"), ...safetyLines(r).map(l => p_(l))]) : null;
-  const card = el("section", { cls: "card", "aria-label": "Recipe" }, [p_(facts(r), "big"), r.about ? p_(r.about) : null, safe, h2("Ingredients"),
-    r.ingredients.length ? el("ul", {}, r.ingredients.map(i => el("li", { text: i }))) : p_(ingredientsText(r)), h2("Steps"), el("ol", {}, r.steps.map(t => el("li", { text: t }))),
+  const card = el("section", { cls: "card", "aria-label": "Recipe" }, [p_(facts(r), "big"), r.about ? p_(r.about) : null, safe, h2(one ? "Ingredients for one person" : "Ingredients"), one ? p_(one.note) : null,
+    r.ingredients.length ? el("ul", {}, (one ? one.lines : r.ingredients).map(i => el("li", { text: i }))) : p_(ingredientsText(r)), h2("Steps"), el("ol", {}, r.steps.map(t => el("li", { text: t }))),
     r.notes ? p_("Notes: " + r.notes) : null, h2("Nutrition facts"), ...nutritionLines(r).map(l => p_(l)), p_("Source: " + sourceOf(r) + (r.note ? " " + r.note + "." : ""), "source")]);
   page("recipe", r.title, [row, card], cook, goBack);
   play("food");
   say((note ? note + " " : "") + r.title + (fav ? ", one of your favorites" : "") + ". " + facts(r) + (S.autoRead && r.about ? " " + r.about : "") + (r.safety || r.doctor ? " Please read the safety notes." : "") + " Choose Make it step by step, Add to favorites, Read it all, or Nutrition facts.", true);
 }
+function toggleOne() {
+  if (!rec || !forOne(rec)) { play("wrong"); say("This recipe does not say how many it makes, so it cannot be made smaller.", true); return; }
+  oneMode = !oneMode; play("step");
+  recipePage(rec.id, oneMode ? forOneSpeech(rec) : "Showing the whole recipe again, for " + servingsOf(rec) + ".", true);
+}
+function ingText(r) { return oneMode && forOne(r) ? forOneSpeech(r) : ingredientsText(r); }
 function goBack() { if (fromFn) fromFn(); else if (listArgs && rec && listArgs[0] === rec.cat) listPage(...listArgs); else sectionPage(rec ? rec.cat : curCat); }
 function toggleFavorite() {
   if (!rec) return;
@@ -212,9 +222,9 @@ function cookPage(i) {
   const last = i === r.steps.length - 1, mins = stepMinutes(r.steps[i]);
   const next = btn(last ? "Done cooking" : "Next step", () => last ? doneCooking() : moveStep(1), "Right arrow, N or Enter"); next.className = "main";
   page("cook", "Cooking: " + r.title, [p_("Step " + (i + 1) + " of " + r.steps.length + ": " + r.steps[i], "big step"), el("div", { cls: "row" }, [next, btn("Previous step", () => moveStep(-1), "Left arrow or P"),
-    btn("Repeat", () => say(stepSpeech(r, step), true), "R or Space"), btn("Ingredients", () => say(ingredientsText(r), true), "Key I"),
-    btn(mins ? "Start a " + mins + " minute timer" : "Kitchen timer", () => mins ? startTimer(mins) : timerPage(0), "Key T"), btn("Back to the recipe", () => recipePage(r.id), "Escape")]),
-    timerEnd ? p_(timerText()) : null], next, () => recipePage(r.id));
+    btn("Repeat", () => say(stepSpeech(r, step), true), "R or Space"), btn("Ingredients", () => say(ingText(r), true), "Key I"),
+    btn(mins ? "Start a " + mins + " minute timer" : "Kitchen timer", () => mins ? startTimer(mins) : timerPage(0), "Key T"), btn("Back to the recipe", () => recipePage(r.id, "", true), "Escape")]),
+    timerEnd ? p_(timerText()) : null], next, () => recipePage(r.id, "", true));
   say(stepSpeech(r, i) + (mins ? " Press T to start a " + mins + " minute timer." : ""), true);
 }
 function moveStep(d) { const n = step + d; if (n < 0 || n >= rec.steps.length) { play("wrong"); say(n < 0 ? "This is the first step." : "That was the last step. Choose Done cooking when you are finished.", true); return; } play("step"); cookPage(n); }
@@ -355,13 +365,13 @@ document.addEventListener("keydown", e => {
   }
   if (pageId === "section" && k === "a" && USER_CATS.indexOf(curCat) >= 0) return run(() => editPage(null, curCat));
   if (pageId === "recipe" && rec) {
-    const r = rec, m = { c: () => cookPage(0), f: toggleFavorite, r: () => say(recipeSpeech(r), true), i: () => say(ingredientsText(r), true), n: () => say(nutritionLines(r).join(" "), true), d: cookedIt, y: copyRecipe,
+    const r = rec, m = { c: () => cookPage(0), f: toggleFavorite, r: () => say(recipeSpeech(r), true), i: () => say(ingText(r), true), o: toggleOne, n: () => say(nutritionLines(r).join(" "), true), d: cookedIt, y: copyRecipe,
       e: () => { if (USER_CATS.indexOf(r.cat) >= 0) editPage(r); } };
     if (m[k]) return run(m[k]);
   }
   if (pageId === "cook" && rec) {
     const onBtn = document.activeElement && document.activeElement.tagName === "BUTTON";
-    const m = { ArrowRight: () => moveStep(1), n: () => moveStep(1), ArrowLeft: () => moveStep(-1), p: () => moveStep(-1), r: () => say(stepSpeech(rec, step), true), i: () => say(ingredientsText(rec), true), d: doneCooking,
+    const m = { ArrowRight: () => moveStep(1), n: () => moveStep(1), ArrowLeft: () => moveStep(-1), p: () => moveStep(-1), r: () => say(stepSpeech(rec, step), true), i: () => say(ingText(rec), true), d: doneCooking,
       t: () => { const m2 = stepMinutes(rec.steps[step]); if (m2) startTimer(m2); else timerPage(0); } };
     if (k === " " && !onBtn) return run(() => say(stepSpeech(rec, step), true));
     if (k === "Enter" && !onBtn) return run(() => step === rec.steps.length - 1 ? doneCooking() : moveStep(1));

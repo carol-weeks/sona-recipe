@@ -1,0 +1,116 @@
+# Sona Recipe
+
+A cookbook app for blind and sighted cooks: 901 recipes from old cookbooks,
+classic cookbooks and modern government kitchens, plus your own family recipes,
+with step-by-step cooking, a kitchen timer, favorites and nutrition facts.
+
+## Sections
+
+- **Old recipes** (200): from The Virginia Housewife by Mary Randolph, 1824,
+  kept in their old wording. An Old cooking words list explains words like gill,
+  yelk and quick oven.
+- **Classic recipes** (310): from The Boston Cooking-School Cook Book by Fannie
+  Farmer, 1910 edition, with measured ingredients.
+- **New recipes** (391): modern, healthy recipes from the National Heart, Lung,
+  and Blood Institute and the U.S. Department of Veterans Affairs, with times,
+  servings and published nutrition facts.
+- **Family recipes**: recipes handed down in your family.
+- **My recipes**: your own recipes.
+
+In every section, recipes are sorted by kind of meal: chicken and turkey, fish
+and seafood, beef, pork, lamb and other meats, vegetables and vegetarian, soups
+and stews, salads, pasta, rice and beans, eggs and breakfast, breads, desserts,
+drinks, sauces and dips, and snacks. Each kind can show all recipes or only easy,
+medium or hard ones.
+
+## On a recipe
+
+- Cook step by step: one step at a time, read aloud. When a step names a time,
+  like bake twenty minutes, one key starts a kitchen timer for it.
+- Add to favorites, or remove from favorites. My favorites lists them all.
+- Read it all, hear the ingredients, hear the nutrition facts.
+- I cooked this, to keep track of what you have made.
+- Copy to share, to paste the recipe into a message or email.
+- Your own recipes can be changed or deleted.
+
+## Nutrition facts
+
+- New recipes: the nutrition facts per serving published by their source.
+- Classic recipes and your own: an estimate for the whole recipe, worked out
+  from the measured ingredients with standard food values, clearly marked as an
+  estimate. When too many ingredients have no amounts, the app says so.
+- Old recipes from 1824 have no measured amounts, so the app says nutrition facts
+  are not available instead of guessing.
+- You can type nutrition facts for your own recipes.
+
+## Add a recipe
+
+Type the name, who it is from, the section (Family recipes or My recipes), the
+kind of meal (or let the app guess), the difficulty, servings, time, the
+ingredients one on each line, the steps one on each line, notes and nutrition
+facts.
+
+## Sign in and save progress
+
+Make a profile with your name and an optional password, or continue as a guest.
+Your own recipes, favorites, what you have cooked and looked at, and your
+settings are saved for you. My progress shows, for each section, how many
+recipes you have looked at and cooked, by difficulty.
+
+## Made to be accessible
+
+- The app reads every page aloud with its own voice, and you can turn it off if
+  you use a screen reader. It works with Linda and Orca on Linux, NVDA, JAWS and
+  Narrator on Windows, TalkBack on Android and VoiceOver on iPhone.
+- Every action has a key and a button.
+- Keys on the home page: 1 old, 2 classic, 3 new, 4 family, 5 my recipes,
+  A add a recipe, S search, V favorites, T timer, W old cooking words, P progress.
+- On a recipe: C cook step by step, F favorite, R read it all, I ingredients,
+  N nutrition facts, D I cooked this, Y copy, E edit your own recipe.
+- Cooking: Right arrow, N or Enter next step; Left arrow or P step before;
+  R or Space repeat; T timer; I ingredients; D done.
+- Anywhere: F1 help, F2 voice on or off, F3 sound effects, Escape go back.
+- Large text, high contrast and voice speed are in Settings. Every sound is made
+  by the app as 24-bit, 48,000 Hz stereo sound.
+
+## Install on any Linux
+
+    curl -fsSL https://raw.githubusercontent.com/sona-groop/sona-recipe/main/scripts/build-linux.sh | bash
+
+## Use it
+
+- Linux (GTK 3 with GJS): `nix-build`, then `result/bin/sona-recipe`.
+- Android: `cd mobile/android && nix-shell sdk.nix --run ./build.sh`.
+- Windows: `nix-shell -p curl unzip zip nsis librsvg imagemagick python3 --run windows/build.sh`.
+- Any web browser, iPhone and iPad too: https://sona-groop.github.io/sona-recipe/
+
+## Tests
+
+- `node tests/test_recipes.js`: checks every recipe, the sections, kinds of
+  meals, difficulty, nutrition, search, saving and sounds.
+- `electron tests/web_smoke.js`: uses the web app with keys and buttons.
+- `SONA_RECIPE_SELFTEST=1 SONA_RECIPE_SILENT=1 result/bin/sona-recipe` opens
+  every page of the Linux app on a hidden screen.
+
+## Where the recipes come from
+
+All built-in recipes are in the public domain:
+
+- The Virginia Housewife by Mary Randolph, 1824, Project Gutenberg ebook 12519.
+- The Boston Cooking-School Cook Book by Fannie Merritt Farmer, 1910 edition,
+  Project Gutenberg ebook 65061.
+- Healthy eating recipes from the National Heart, Lung, and Blood Institute,
+  U.S. National Institutes of Health.
+- Recipes from the U.S. Department of Veterans Affairs, Nutrition and Food
+  Services.
+
+Text was tidied (spacing, quotes, sentences split into steps), but the wording
+is kept. Difficulty and kind of meal were worked out by the app. Old recipes keep
+their old instructions; use modern food safety, such as cooking meat and eggs
+all the way through.
+
+## License
+
+Sona Recipe is free software under the GNU Affero General Public License,
+version 3 or later. See LICENSE.
+Copyright (C) 2026 Carol and Josh (jhdrummer3).

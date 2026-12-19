@@ -5,7 +5,7 @@
 const fs = require("fs"), path = require("path"), vm = require("vm");
 const ctx = {}; vm.createContext(ctx);
 for (const f of ["recipe_data.js", "recipes.js", "sounds.js"]) vm.runInContext(fs.readFileSync(path.join(__dirname, "..", "www", f), "utf8"), ctx, { filename: f });
-const W = vm.runInContext("({ SOURCES, RECIPES, CATS, CAT_IDS, USER_CATS, LEVELS, LEVEL_IDS, TYPES, TYPE_IDS, OLD_WORDS, findRecipe, recipesIn, sourceOf, countIn, typesIn, typeOf, guessType, search, facts, ingredientsText, recipeSpeech, recipeCopy, stepSpeech, stepMinutes, nutritionLines, estimate, lineNutrition, newSave, fixSave, checkRecipe, saveFamily, deleteFamily, toggleFav, isFav, markCooked, markViewed, progressLines, SK })", ctx);
+const W = vm.runInContext("({ SOURCES, RECIPES, CATS, CAT_IDS, USER_CATS, LEVELS, LEVEL_IDS, TYPES, TYPE_IDS, OLD_WORDS, findRecipe, recipesIn, sourceOf, countIn, typesIn, typeOf, guessType, search, facts, ingredientsText, recipeSpeech, recipeCopy, stepSpeech, stepMinutes, nutritionLines, estimate, lineNutrition, newSave, fixSave, checkRecipe, saveFamily, deleteFamily, toggleFav, isFav, favoritesByType, markCooked, markViewed, progressLines, SK })", ctx);
 let fails = 0, checks = 0;
 function ok(c, m) { checks++; if (!c) { fails++; console.log("FAIL: " + m); } }
 const s0 = W.newSave();
@@ -58,6 +58,8 @@ W.saveFamily(s, { title: "Grandma's Apple Pie", cat: "family", level: "hard", st
 ok(W.findRecipe(s, f1.id).level === "hard" && /300 calories/.test(W.nutritionLines(W.findRecipe(s, f1.id)).join(" ")), "edit a recipe and typed nutrition");
 ok(W.toggleFav(s, f1.id) && W.isFav(s, f1.id) && W.toggleFav(s, "c5") && s.favorites.length === 2, "favorites");
 ok(!W.toggleFav(s, "c5") && !W.isFav(s, "c5"), "remove a favorite");
+W.toggleFav(s, "c5"); const fg = W.favoritesByType(s); ok(fg.length >= 1 && fg.reduce((n, g) => n + g.recipes.length, 0) === s.favorites.length && fg.every(g => W.TYPES[g.id]), "favorites grouped by kind");
+W.toggleFav(s, "c5");
 W.markCooked(s, f1.id); W.markCooked(s, f1.id); W.markViewed(s, "n3"); ok(s.cooked[f1.id] === 2, "cooked count");
 ok(W.progressLines(s).length === W.CAT_IDS.length + 2, "progress lines");
 const back = W.fixSave(JSON.parse(JSON.stringify(s)));

@@ -27,11 +27,19 @@ medium or hard ones.
 
 - Cook step by step: one step at a time, read aloud. When a step names a time,
   like bake twenty minutes, one key starts a kitchen timer for it.
-- Add to favorites, or remove from favorites. My favorites lists them all.
+- Add to favorites, or remove from favorites.
 - Read it all, hear the ingredients, hear the nutrition facts.
 - I cooked this, to keep track of what you have made.
 - Copy to share, to paste the recipe into a message or email.
 - Your own recipes can be changed or deleted.
+
+## My favorite recipes
+
+Every recipe you add to favorites goes into My favorite recipes, so you never
+have to look for it again. It is the first button on the home page, the V key
+opens it from any page, and every recipe list and recipe has a button for it.
+Favorites are grouped by kind of meal, each with its section and difficulty,
+and going back from a favorite returns you to your favorites.
 
 ## Nutrition facts
 
@@ -64,7 +72,8 @@ recipes you have looked at and cooked, by difficulty.
   Narrator on Windows, TalkBack on Android and VoiceOver on iPhone.
 - Every action has a key and a button.
 - Keys on the home page: 1 old, 2 classic, 3 new, 4 family, 5 my recipes,
-  A add a recipe, S search, V favorites, T timer, W old cooking words, P progress.
+  A add a recipe, S search, T timer, W old cooking words, P progress.
+- V opens My favorite recipes from any page.
 - On a recipe: C cook step by step, F favorite, R read it all, I ingredients,
   N nutrition facts, D I cooked this, Y copy, E edit your own recipe.
 - Cooking: Right arrow, N or Enter next step; Left arrow or P step before;

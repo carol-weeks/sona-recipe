@@ -3,7 +3,7 @@
 // words the app speaks. Shared by the Linux, phone, Windows and web app.
 // Copyright (C) 2026 Carol and Josh (jhdrummer3).
 "use strict";
-var VERSION = "1.0.0";
+var VERSION = "1.1.0";
 
 var CATS = {
   old: { name: "Old recipes", key: "1", about: "Recipes from 1824, as Mary Randolph wrote them in The Virginia Housewife. They use old words and measures." },
@@ -308,6 +308,11 @@ function deleteFamily(s, id) {
 }
 function toggleFav(s, id) { const i = s.favorites.indexOf(id); if (i >= 0) { s.favorites.splice(i, 1); return false; } s.favorites.unshift(id); return true; }
 function isFav(s, id) { return s.favorites.indexOf(id) >= 0; }
+// Favorites grouped by kind of meal, in the usual order; newest first inside each kind.
+function favoritesByType(s) {
+  const list = s.favorites.map(id => findRecipe(s, id)).filter(Boolean);
+  return TYPE_IDS.map(t => ({ id: t, name: TYPES[t], recipes: list.filter(r => typeOf(r) === t) })).filter(g => g.recipes.length);
+}
 function markCooked(s, id) { s.cooked[id] = (s.cooked[id] || 0) + 1; return s.cooked[id]; }
 function markViewed(s, id) { if (s.viewed.indexOf(id) < 0) s.viewed.push(id); }
 function progressLines(s) {
@@ -331,6 +336,7 @@ var HELP_TEXT = "Sona Recipe, version " + VERSION + ". Copyright (C) 2026 Carol 
   "On a recipe you can hear the whole recipe, hear the ingredients, hear the nutrition facts, cook it step by step, save it as a favorite, mark it as cooked, or copy it to share. Family recipes can also be changed or deleted.\n\n" +
   "Cook step by step reads one step at a time. Press Right arrow, N or Enter for the next step, Left arrow or P for the step before, and R or Space to hear the step again. When a step names a time, like bake twenty minutes, the timer button offers that time.\n\n" +
   "Add a recipe: type the name, who it is from, how hard it is, how many it makes, the time, the ingredients one on each line, and the steps one on each line. It is saved in Family recipes for your profile.\n\n" +
-  "Keys on the home page: 1 old, 2 classic, 3 new, 4 family, A add a recipe, S search, V favorites, T timer, W old cooking words. On a recipe: R hear it all, I ingredients, C cook step by step, F favorite, D mark as cooked, Y copy. Escape goes back. Anywhere: F1 help, F2 voice on or off, F3 sound effects on or off.\n\n" +
+  "My favorite recipes keeps every recipe you add to favorites, grouped by kind of meal, so you never have to look for them again. It is the first button on the home page, and the V key opens it from any page.\n\n" +
+  "Keys on the home page: 1 old, 2 classic, 3 new, 4 family, 5 my recipes, A add a recipe, S search, V my favorite recipes (from any page), T timer, W old cooking words. On a recipe: R hear it all, I ingredients, C cook step by step, F favorite, D mark as cooked, Y copy. Escape goes back. Anywhere: F1 help, F2 voice on or off, F3 sound effects on or off.\n\n" +
   "The app speaks with its own voice. If you use a screen reader, you can turn the app voice off in Settings, or turn off reading buttons as you move. Settings also has voice speed, large text and high contrast.\n\n" +
   "Sources: The Virginia Housewife by Mary Randolph, 1824; The Boston Cooking-School Cook Book by Fannie Merritt Farmer, 1910 edition; and heart-healthy recipes from the National Heart, Lung, and Blood Institute. Old recipes keep their old wording; check the old cooking words list, and use modern food safety, such as cooking meat and eggs all the way through.";

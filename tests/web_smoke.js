@@ -53,8 +53,13 @@ app.whenReady().then(async () => {
       go("Edit this recipe"); document.getElementById("e_title").value = "Aunt May's Best Chili"; go("Save the recipe"); ok(saved().users.Sam.save.family[0].title === "Aunt May's Best Chili", "edit");
       key("Escape"); key("Escape"); key("5"); ok(document.title.startsWith("My recipes") && document.body.textContent.includes("Soups and stews"), "my recipes sorted as a soup");
       key("Escape"); key("s"); document.getElementById("q").value = "apple pie"; go("Search"); ok(/recipes found/.test(document.body.textContent), "search");
-      key("Escape"); key("v"); ok(document.title.startsWith("My favorites") && btns().length >= 2, "favorites page");
-      key("Escape"); key("p"); ok(document.body.textContent.includes("Meals cooked in all: 1"), "progress");
+      key("Escape"); key("v"); ok(document.title.startsWith("My favorite recipes") && document.querySelector("#main h2") && btns().length >= 2, "favorites tab, grouped by kind");
+      key("Escape"); ok(btns()[0].textContent.startsWith("My favorite recipes (1)"), "favorites is the first button on the home page");
+      key("2"); key("v"); ok(document.title.startsWith("My favorite recipes"), "V opens favorites from any page");
+      btns().find(b => / - Classic, /.test(b.textContent)).click(); ok(document.querySelector(".card"), "open a favorite");
+      ok(btns().some(b => b.textContent.startsWith("My favorite recipes")), "favorites button on a recipe");
+      key("Escape"); ok(document.title.startsWith("My favorite recipes"), "back from a favorite returns to favorites"); key("Escape");
+      key("p"); ok(document.body.textContent.includes("Meals cooked in all: 1"), "progress");
       key("Escape"); key("w"); ok(document.body.textContent.includes("Gill"), "old cooking words");
       key("Escape"); key("t"); document.getElementById("mins").value = "1"; go("Start the timer"); ok(/Timer: 0 minutes 5\\d seconds|Timer: 1 minutes 0 seconds/.test(document.body.textContent), "timer runs");
       go("Stop the timer"); key("Escape");

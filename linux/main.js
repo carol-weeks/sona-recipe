@@ -18,7 +18,7 @@ const WWW = GLib.getenv("SONA_RECIPE_WWW") || GLib.build_filenamev([HERE, "..", 
 const SILENT = !!GLib.getenv("SONA_RECIPE_SILENT");   // tests: no speech, no sound
 function readText(path) { const [, bytes] = GLib.file_get_contents(path); return new TextDecoder().decode(bytes); }
 const NS = (0, eval)(["recipe_data.js", "recipes.js", "sounds.js"].map(f => readText(GLib.build_filenamev([WWW, f]))).join("\n;\n") +
-  "\n;({ VERSION, SOURCES, RECIPES, CATS, CAT_IDS, USER_CATS, LEVELS, LEVEL_IDS, TYPES, TYPE_IDS, OLD_WORDS, HELP_TEXT, findRecipe, recipesIn, countIn, typesIn, typeOf, guessType, search, sourceOf, timeText, facts, ingredientsText, stepsText, recipeSpeech, recipeCopy, stepSpeech, stepMinutes, nutritionLines, estimate, newSave, fixSave, checkRecipe, saveFamily, deleteFamily, toggleFav, isFav, markCooked, markViewed, progressLines, SK })");
+  "\n;({ VERSION, SOURCES, RECIPES, CATS, CAT_IDS, USER_CATS, LEVELS, LEVEL_IDS, TYPES, TYPE_IDS, OLD_WORDS, HELP_TEXT, findRecipe, recipesIn, countIn, typesIn, typeOf, guessType, search, sourceOf, timeText, facts, ingredientsText, stepsText, recipeSpeech, recipeCopy, stepSpeech, stepMinutes, nutritionLines, estimate, newSave, fixSave, checkRecipe, saveFamily, deleteFamily, toggleFav, isFav, favoritesByType, markCooked, markViewed, progressLines, SK })");
 
 // ---- Settings and people ------------------------------------------------------------------------
 const CONFIG_DIR = GLib.build_filenamev([GLib.get_user_config_dir(), "sona-recipe"]);
@@ -222,13 +222,14 @@ class Win {
     const s = this.save();
     const secs = NS.CAT_IDS.map(c => this.button("_" + NS.CATS[c].key + ". " + NS.CATS[c].name + " (" + NS.countIn(s, c) + ")", () => this.sectionPage(c), NS.CATS[c].about, NS.CATS[c].key + ". " + NS.CATS[c].name + ", " + NS.countIn(s, c) + " recipes"));
     const timer = this.timerEnd ? this.label(this.timerText(), "big", true) : null;
-    this.page("home", (this.user ? this.user + "'s " : "") + "Sona Recipe", [timer, ...secs,
+    const favs = this.button("My _favorite recipes (" + s.favorites.length + ")", () => this.favPage(), "Key V, from any page. The recipes you add to favorites", "My favorite recipes, " + s.favorites.length);
+    this.page("home", (this.user ? this.user + "'s " : "") + "Sona Recipe", [timer, favs, ...secs,
       this.button("_Add a recipe", () => this.editPage(null), "Key A. Add a family recipe or one of your own"), this.button("_Search recipes", () => this.searchPage(), "Key S"),
-      this.button("My fa_vorites (" + s.favorites.length + ")", () => this.favPage(), "Key V"), this.button("Kitchen _timer", () => this.timerPage(0), "Key T"),
+      this.button("Kitchen _timer", () => this.timerPage(0), "Key T"),
       this.button("Old cooking _words", () => this.wordsPage(), "Key W"), this.button("My _progress", () => this.statsPage(), "Key P"),
       this.button("Sign in and save progre_ss", () => this.accountPage()), this.button("Se_ttings", () => this.settingsPage()), this.button("_Help", () => this.helpPage(() => this.homePage())),
       this.button(this.user ? "Sign _out" : "Sign _in", () => this.signInPage()), this.button("_Quit", () => this.quit())], secs[0]);
-    this.say((greet ? greet + " " : "") + "Choose old, classic, new, family or my recipes, with keys 1 to 5. Press A to add a recipe, S to search, or V for your favorites.", true);
+    this.say((greet ? greet + " " : "") + "Choose old, classic, new, family or my recipes, with keys 1 to 5. Press V for your favorite recipes, A to add a recipe, or S to search.", true);
   }
   // ---- a section: the kinds of meals
   sectionPage(cat) {
@@ -257,7 +258,7 @@ class Win {
     }
     const recs = list.map(r => this.button(r.title.replace(/_/g, "__") + " - " + NS.LEVELS[r.level] + (NS.isFav(s, r.id) ? ", favorite" : "") + (s.cooked[r.id] ? ", cooked" : ""), () => this.recipePage(r.id), NS.timeText(r) || ""));
     this.page("list", where, [this.label((level ? NS.LEVELS[level] + " recipes. " : "") + list.length + " recipes. Choose All, Easy, Medium or Hard to filter."), filters, ...recs,
-      list.length ? null : this.label("No recipes match. Try another difficulty."), this.button("_Back", () => this.sectionPage(cat))], recs[0] || firstFilter);
+      list.length ? null : this.label("No recipes match. Try another difficulty."), this.button("My favorite recipes (" + s.favorites.length + ")", () => this.favPage(), "Key V"), this.button("_Back", () => this.sectionPage(cat))], recs[0] || firstFilter);
     this.say(where + ". " + (level ? NS.LEVELS[level] + " only. " : "") + list.length + " recipes." + (list.length ? " The first is " + list[0].title + "." : ""), true);
   }
   // ---- one recipe
@@ -284,7 +285,7 @@ class Win {
       this.button("_Nutrition facts", () => this.say(NS.nutritionLines(r).join(" "), true), "Key N"), this.button("I _cooked this", () => this.cooked(), "Key D"),
       this.button("Cop_y to share", () => this.copy(), "Key Y")];
     if (NS.USER_CATS.indexOf(r.cat) >= 0) btns.push(this.button("_Edit this recipe", () => this.editPage(r), "Key E"), this.button("Delete this recipe", () => this.deletePage(r)));
-    btns.push(this.button("_Back", () => this.back()));
+    btns.push(this.button("My favorite recipes (" + s.favorites.length + ")", () => this.favPage(), "Key V"), this.button("_Back", () => this.back()));
     btns.forEach(b => row.add(b));
     this.page("recipe", r.title, [row, box], cook);
     this.audio.play("food");
@@ -296,7 +297,7 @@ class Win {
     const on = NS.toggleFav(this.save(), r.id); this.persist();
     if (this.favBtn) { this.favBtn.set_label(on ? "Remove from _favorites" : "Add to _favorites"); this.name(this.favBtn, on ? "Remove from favorites" : "Add to favorites", "Key F"); }
     this.audio.play(on ? "sparkle" : "unsave");
-    this.say(on ? "Added to your favorites." + (this.user ? "" : " Make a profile to keep them.") : "Removed from your favorites.", true);
+    this.say(on ? "Added to your favorites. You can find it any time in My favorite recipes: press V from any page." + (this.user ? "" : " Make a profile to keep them.") : "Removed from your favorites.", true);
   }
   cooked() { const n = NS.markCooked(this.save(), this.rec.id); this.persist(); this.audio.play("saved"); this.say("Marked as cooked. You have cooked this " + (n === 1 ? "once" : n + " times") + ".", true); }
   copy() { Gtk.Clipboard.get(Gdk.atom_intern("CLIPBOARD", false)).set_text(NS.recipeCopy(this.rec), -1); this.audio.play("copy"); this.say("Copied. You can paste the recipe into a message or email.", true); }
@@ -378,11 +379,19 @@ class Win {
     this.say(q ? (found.length ? found.length + " recipes found for " + q + ". The first is " + found[0].title + "." : "No recipes found for " + q + ". Try another word.") : "Search recipes. Type a dish or an ingredient and press Enter.", true);
   }
   favPage() {
-    const s = this.save(), list = s.favorites.map(id => NS.findRecipe(s, id)).filter(Boolean);
-    const btns = list.map(r => this.button(r.title.replace(/_/g, "__") + " - " + NS.CATS[r.cat].name.replace(" recipes", ""), () => { this.listArgs = null; this.fromPage = () => this.favPage(); this.recipePage(r.id); }, "You can remove it from favorites on its page"));
-    const back = this.button("_Back", () => this.homePage());
-    this.page("favs", "My favorites", [this.label(list.length ? "You have " + list.length + " favorite recipes." : "No favorites yet. On any recipe, choose Add to favorites, or press F.")].concat(btns, [back]), btns[0] || back);
-    this.say(list.length ? "My favorites. You have " + list.length + ". The first is " + list[0].title + "." : "You have no favorites yet. On any recipe, press F or choose Add to favorites.", true);
+    const s = this.save(), groups = NS.favoritesByType(s), items = [], open = [];
+    const count = groups.reduce((n, g) => n + g.recipes.length, 0);
+    items.push(this.label(count ? "You have " + count + " favorite recipes, grouped by kind of meal. Choose one to open it." : "No favorites yet. On any recipe, choose Add to favorites, or press F. It will be waiting for you here."));
+    for (const g of groups) {
+      items.push(this.label(g.name + " (" + g.recipes.length + ")", "head"));
+      for (const r of g.recipes) {
+        const b = this.button(r.title.replace(/_/g, "__") + " - " + NS.CATS[r.cat].name.replace(" recipes", "") + ", " + NS.LEVELS[r.level], () => { this.listArgs = null; this.fromPage = () => this.favPage(); this.recipePage(r.id); }, "You can remove it from favorites on its page", r.title + ", " + g.name + ", " + NS.CATS[r.cat].name.replace(" recipes", "") + ", " + NS.LEVELS[r.level]);
+        items.push(b); open.push(b);
+      }
+    }
+    const back = this.button("_Back", () => this.homePage()); items.push(back);
+    this.page("favs", "My favorite recipes", items, open[0] || back);
+    this.say(count ? "My favorite recipes. You have " + count + ", in " + groups.map(g => g.name.toLowerCase() + " " + g.recipes.length).join(", ") + ". The first is " + groups[0].recipes[0].title + "." : "You have no favorites yet. On any recipe, press F or choose Add to favorites, and it will be waiting for you here.", true);
   }
   statsPage() {
     const lines = NS.progressLines(this.save()), back = this.button("_Back", () => this.homePage());
@@ -461,10 +470,11 @@ class Win {
     if (focus instanceof Gtk.Entry || focus instanceof Gtk.TextView) return false;
     if (ev.get_state()[1] & (Gdk.ModifierType.CONTROL_MASK | Gdk.ModifierType.MOD1_MASK)) return false;
     const k = name.length === 1 ? name.toLowerCase() : name.replace("KP_", "");
+    if (k === "v" && this.signedIn && this.pageId !== "favs" && this.pageId !== "edit") { this.audio.play("click", 0.5); this.favPage(); return true; }
     if (this.pageId === "home") {
       const cat = NS.CAT_IDS.find(c => NS.CATS[c].key === k);
       if (cat) { this.audio.play("click", 0.5); this.sectionPage(cat); return true; }
-      const m = { a: () => this.editPage(null), s: () => this.searchPage(), v: () => this.favPage(), t: () => this.timerPage(0), w: () => this.wordsPage(), p: () => this.statsPage() };
+      const m = { a: () => this.editPage(null), s: () => this.searchPage(), t: () => this.timerPage(0), w: () => this.wordsPage(), p: () => this.statsPage() };
       if (m[k]) { m[k](); return true; }
     }
     if (this.pageId === "section" && k === "a" && NS.USER_CATS.indexOf(this.cat) >= 0) { this.editPage(null, this.cat); return true; }
@@ -493,7 +503,7 @@ function selfTest(w) {
   const t = NS.typesIn(w.save(), "new")[0]; w.listPage("new", t.id, null); w.listPage("new", t.id, "easy");
   const r = NS.recipesIn(w.save(), "classic", "medium")[0]; w.recipePage(r.id); w.toggleFav(); if (!NS.isFav(w.save(), r.id)) throw new Error("favorite not saved");
   w.cookPage(0); w.moveStep(1); w.moveStep(-1); w.doneCooking(); if (!w.save().cooked[r.id]) throw new Error("cooked not saved");
-  w.copy(); w.favPage(); w.searchPage("chicken"); w.statsPage(); w.wordsPage(); w.accountPage(); w.settingsPage(); w.helpPage(() => {});
+  w.copy(); w.favPage(); if (NS.favoritesByType(w.save()).length < 1) throw new Error("favorites tab is empty"); w.searchPage("chicken"); w.statsPage(); w.wordsPage(); w.accountPage(); w.settingsPage(); w.helpPage(() => {});
   w.timerPage(5); w.startTimer(1); w.stopTimer(true);
   const mine = NS.saveFamily(w.save(), { title: "Test Pie", cat: "mine", level: "easy", ingredients: "1 cup flour\n2 eggs", steps: "Mix.\nBake." }, null);
   w.recipePage(mine.id); w.editPage(mine); w.deletePage(mine); NS.deleteFamily(w.save(), mine.id);

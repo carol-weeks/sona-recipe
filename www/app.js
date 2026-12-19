@@ -146,11 +146,12 @@ function useProfile(n, fresh) {
 function homePage(greet) {
   const s = save();
   const secs = CAT_IDS.map(c => btn(CATS[c].key + ". " + CATS[c].name + " (" + countIn(s, c) + ")", () => sectionPage(c), CATS[c].about));
-  page("home", (user ? user + "'s " : "") + "Sona Recipe", [timerEnd ? p_(timerText(), "big") : null, ...secs,
-    btn("Add a recipe", () => editPage(null), "Key A. Add a family recipe or one of your own"), btn("Search recipes", () => searchPage(), "Key S"), btn("My favorites (" + s.favorites.length + ")", favPage, "Key V"),
+  const favs = btn("My favorite recipes (" + s.favorites.length + ")", favPage, "Key V, from any page. The recipes you add to favorites"); favs.className = "main";
+  page("home", (user ? user + "'s " : "") + "Sona Recipe", [timerEnd ? p_(timerText(), "big") : null, favs, ...secs,
+    btn("Add a recipe", () => editPage(null), "Key A. Add a family recipe or one of your own"), btn("Search recipes", () => searchPage(), "Key S"),
     btn("Kitchen timer", () => timerPage(0), "Key T"), btn("Old cooking words", wordsPage, "Key W"), btn("My progress", statsPage, "Key P"), btn("Sign in and save progress", accountPage),
     btn("Settings", settingsPage), btn("Help", () => helpPage(() => homePage())), btn(user ? "Sign out" : "Sign in", () => signInPage())], secs[0], () => signInPage());
-  say((greet ? greet + " " : "") + "Choose old, classic, new, family or my recipes. Press Add a recipe to add your own, or Search.", true);
+  say((greet ? greet + " " : "") + "Choose My favorite recipes, or old, classic, new, family or my recipes. Press Add a recipe to add your own, or Search.", true);
 }
 let curCat = "old", listArgs = null, fromFn = null, rec = null, step = 0, favB = null;
 function sectionPage(cat) {
@@ -167,7 +168,7 @@ function listPage(cat, type, level) {
   const filters = el("div", { cls: "row", role: "group", "aria-label": "Difficulty" }, [[null, "All"]].concat(LEVEL_IDS.map(l => [l, LEVELS[l]])).map(([l, n]) => {
     const b = btn(n + " (" + countIn(s, cat, l, type) + ")", () => listPage(cat, type, l)); b.setAttribute("aria-pressed", l === level ? "true" : "false"); return b; }));
   const items = list.map(r => btn(r.title + " - " + LEVELS[r.level] + (isFav(s, r.id) ? ", favorite" : "") + (s.cooked[r.id] ? ", cooked" : ""), () => recipePage(r.id), timeText(r)));
-  page("list", where, [p_((level ? LEVELS[level] + " recipes. " : "") + list.length + " recipes."), filters, ...items, list.length ? null : p_("No recipes match. Try another difficulty."), btn("Back", () => sectionPage(cat))], items[0] || filters.firstChild, () => sectionPage(cat));
+  page("list", where, [p_((level ? LEVELS[level] + " recipes. " : "") + list.length + " recipes."), filters, ...items, list.length ? null : p_("No recipes match. Try another difficulty."), btn("My favorite recipes (" + s.favorites.length + ")", favPage, "Key V"), btn("Back", () => sectionPage(cat))], items[0] || filters.firstChild, () => sectionPage(cat));
   say(where + ". " + (level ? LEVELS[level] + " only. " : "") + list.length + " recipes." + (list.length ? " The first is " + list[0].title + "." : ""), true);
 }
 
@@ -180,7 +181,7 @@ function recipePage(id, note) {
   const cook = btn("Cook step by step", () => cookPage(0), "Key C");
   const row = el("div", { cls: "row" }, [cook, favB, btn("Read it all", () => say(recipeSpeech(r), true), "Key R"), btn("Ingredients", () => say(ingredientsText(r), true), "Key I"),
     btn("Nutrition facts", () => say(nutritionLines(r).join(" "), true), "Key N"), btn("I cooked this", cookedIt, "Key D"), btn("Copy to share", copyRecipe, "Key Y"),
-    user_ ? btn("Edit this recipe", () => editPage(r), "Key E") : null, user_ ? btn("Delete this recipe", () => deletePage(r)) : null, btn("Back", goBack, "Escape")]);
+    user_ ? btn("Edit this recipe", () => editPage(r), "Key E") : null, user_ ? btn("Delete this recipe", () => deletePage(r)) : null, btn("My favorite recipes (" + s.favorites.length + ")", favPage, "Key V"), btn("Back", goBack, "Escape")]);
   const card = el("section", { cls: "card", "aria-label": "Recipe" }, [p_(facts(r), "big"), r.about ? p_(r.about) : null, h2("Ingredients"),
     r.ingredients.length ? el("ul", {}, r.ingredients.map(i => el("li", { text: i }))) : p_(ingredientsText(r)), h2("Steps"), el("ol", {}, r.steps.map(t => el("li", { text: t }))),
     r.notes ? p_("Notes: " + r.notes) : null, h2("Nutrition facts"), ...nutritionLines(r).map(l => p_(l)), p_("Source: " + sourceOf(r) + (r.note ? " " + r.note + "." : ""), "source")]);
@@ -194,7 +195,7 @@ function toggleFavorite() {
   const on = toggleFav(save(), rec.id); persist();
   favB.textContent = on ? "Remove from favorites" : "Add to favorites"; favB.setAttribute("aria-label", favB.textContent + ". Key F");
   play(on ? "sparkle" : "unsave");
-  say(on ? "Added to your favorites." + (user ? "" : " Make a profile to keep them.") : "Removed from your favorites.", true);
+  say(on ? "Added to your favorites. You can find it any time in My favorite recipes, the first button on the home page, or press V." + (user ? "" : " Make a profile to keep them.") : "Removed from your favorites.", true);
 }
 function cookedIt() { const n = markCooked(save(), rec.id); persist(); play("saved"); say("Marked as cooked. You have cooked this " + (n === 1 ? "once" : n + " times") + ".", true); }
 async function copyRecipe() {
@@ -280,11 +281,16 @@ function searchPage(q) {
   say(q ? (found.length ? found.length + " recipes found for " + q + ". The first is " + found[0].title + "." : "No recipes found for " + q + ". Try another word.") : "Search recipes. Type a dish or an ingredient and press Enter.", true);
 }
 function favPage() {
-  const s = save(), list = s.favorites.map(id => findRecipe(s, id)).filter(Boolean);
-  const items = list.map(r => btn(r.title + " - " + CATS[r.cat].name.replace(" recipes", ""), () => { listArgs = null; recipePage(r.id); fromFn = favPage; }, "You can remove it from favorites on its page"));
-  const back = btn("Back", () => homePage());
-  page("favs", "My favorites", [p_(list.length ? "You have " + list.length + " favorite recipes." : "No favorites yet. On any recipe, choose Add to favorites."), ...items, back], items[0] || back, () => homePage());
-  say(list.length ? "My favorites. You have " + list.length + ". The first is " + list[0].title + "." : "You have no favorites yet. On any recipe, choose Add to favorites.", true);
+  const s = save(), groups = favoritesByType(s), kids = [], open = [];
+  const count = groups.reduce((n, g) => n + g.recipes.length, 0);
+  kids.push(p_(count ? "You have " + count + " favorite recipes, grouped by kind of meal. Choose one to open it." : "No favorites yet. On any recipe, choose Add to favorites. It will be waiting for you here."));
+  for (const g of groups) {
+    kids.push(h2(g.name + " (" + g.recipes.length + ")"));
+    for (const r of g.recipes) { const b = btn(r.title + " - " + CATS[r.cat].name.replace(" recipes", "") + ", " + LEVELS[r.level], () => { listArgs = null; recipePage(r.id); fromFn = favPage; }, "You can remove it from favorites on its page"); kids.push(b); open.push(b); }
+  }
+  const back = btn("Back", () => homePage()); kids.push(back);
+  page("favs", "My favorite recipes", kids, open[0] || back, () => homePage());
+  say(count ? "My favorite recipes. You have " + count + ", in " + groups.map(g => g.name.toLowerCase() + " " + g.recipes.length).join(", ") + ". The first is " + groups[0].recipes[0].title + "." : "You have no favorites yet. On any recipe, choose Add to favorites, and it will be waiting for you here.", true);
 }
 function statsPage() { const lines = progressLines(save()), back = btn("Back", () => homePage()); page("stats", "My progress", [...lines.map(l => p_(l)), back], back, () => homePage()); say(lines.join(" "), true); }
 function wordsPage() {
@@ -341,9 +347,10 @@ document.addEventListener("keydown", e => {
   if (/INPUT|SELECT|TEXTAREA/.test(document.activeElement && document.activeElement.tagName) || e.ctrlKey || e.altKey || e.metaKey) return;
   const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
   const run = f => { e.preventDefault(); f(); };
+  if (k === "v" && signedIn && pageId !== "favs" && pageId !== "edit") return run(favPage);
   if (pageId === "home") {
     const c = CAT_IDS.find(x => CATS[x].key === k); if (c) return run(() => sectionPage(c));
-    const m = { a: () => editPage(null), s: () => searchPage(), v: favPage, t: () => timerPage(0), w: wordsPage, p: statsPage }; if (m[k]) return run(m[k]);
+    const m = { a: () => editPage(null), s: () => searchPage(), t: () => timerPage(0), w: wordsPage, p: statsPage }; if (m[k]) return run(m[k]);
   }
   if (pageId === "section" && k === "a" && USER_CATS.indexOf(curCat) >= 0) return run(() => editPage(null, curCat));
   if (pageId === "recipe" && rec) {

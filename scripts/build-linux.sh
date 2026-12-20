@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Sona Recipe for Linux: build and install it for your user. No root needed.
+# Always Delicious With Sona for Linux: build and install it for your user. No root needed.
 # Copyright (C) 2026 Carol and Josh (jhdrummer3).
 #
 # From a copy of the source:   bash scripts/build-linux.sh
@@ -32,7 +32,7 @@ if [ -f "$HERE/../www/recipes.js" ]; then
 else
   WORK=$(mktemp -d "${TMPDIR:-/tmp}/sona-recipe-build.XXXXXX")
   trap 'rm -rf "$WORK"' EXIT
-  say "Downloading Sona Recipe from GitHub (less than 1 MB; it makes its own sounds)."
+  say "Downloading Always Delicious With Sona from GitHub (less than 1 MB; it makes its own sounds)."
   curl -fsSL --retry 3 "https://github.com/$REPO/archive/refs/heads/main.tar.gz" | tar xz -C "$WORK"
   SRC=$(echo "$WORK"/*/); SRC=${SRC%/}
 fi
@@ -47,7 +47,7 @@ if command -v nix-build >/dev/null && [ -z "${SONA_RECIPE_NO_NIX:-}" ]; then
   else
     nix-env -i "$OUT" >/dev/null
   fi
-  say "Installed. Open Sona Recipe from the applications menu, or run: $APP"
+  say "Installed. Open Always Delicious With Sona from the applications menu, or run: $APP"
   exit 0
 fi
 
@@ -82,5 +82,5 @@ chmod +x "$BIN/$APP"
 cp "$SRC/data/org.sona.Recipe.svg" "$DATA/icons/hicolor/scalable/apps/"
 sed "s|^Exec=.*|Exec=$BIN/$APP|" "$SRC/data/org.sona.Recipe.desktop" > "$DATA/applications/org.sona.Recipe.desktop"
 command -v update-desktop-database >/dev/null && update-desktop-database "$DATA/applications" 2>/dev/null || true
-say "Installed. Open Sona Recipe from the applications menu, or run: $BIN/$APP"
+say "Installed. Open Always Delicious With Sona from the applications menu, or run: $BIN/$APP"
 case ":$PATH:" in *":$BIN:"*) ;; *) say "Note: $BIN is not on your PATH, so use the full path above or the menu." ;; esac
